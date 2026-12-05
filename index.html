@@ -384,7 +384,7 @@ function renderDash() {
   const abiertos = c => c.filter(r => r.estado !== "Finalizado").length;
   const ord = (x, y) => (nivel(y).k === "c") - (nivel(x).k === "c") || y.length - x.length || y[0].fecha.localeCompare(x[0].fecha);
   const S = I.filter(esSupply);   // solo lo atribuible al conductor/unidad (área Supply); lo de rutas no cuenta
-  const C = agrupar(S, r => norm(r.cond) || (r.unidad ? "u" + r.unidad : "")).filter(c => c.length >= 2 || c.some(r => esFatiga(r.tipoInc))).sort(ord);
+  const CO = agrupar(S, r => norm(r.cond) || (r.unidad ? "u" + r.unidad : "")).filter(c => c.length >= 2 || c.some(r => esFatiga(r.tipoInc))).sort(ord);
   const P = agrupar(I, r => (r.dni && r.dni !== "x") ? String(r.dni) : "").filter(c => c.length >= 2).sort(ord);
   const fat = I.filter(r => esFatiga(r.tipoInc)).length;
   const cuenta = f => { const m = {}; I.forEach(r => { const k = f(r) || "Sin dato"; m[k] = (m[k]||0) + 1; }); return Object.entries(m).sort((x, y) => y[1] - x[1]); };
@@ -398,14 +398,14 @@ function renderDash() {
   return `<div class="filters"><div style="grid-column:span 2"><label for="dv">Ventana para medir reincidencia</label><select id="dv">${opts.map(([v,l]) => `<option value="${v}" ${DV===v?"selected":""}>${l}</option>`).join("")}</select></div>
     <div style="grid-column:span 3;align-self:end;font-size:13px;color:var(--mut)">Del ${a ? fdate(a) : "inicio"} al ${fdate(b)} · ${W.filter(r => !r.extra).length} evaluaciones · ${I.length} incidencias (1-3★ y 4-5★ con queja). Reincidencia = 2 o más incidencias; crítico = 3 o más o un caso de fatiga.</div></div>
   <div class="dk">
-    <div><div class="n ${C.length?"r":""}">${C.length}</div><div class="l">Conductores en alerta</div><div class="h">${C.filter(c => nivel(c).k === "c").length} críticos · ${S.length} incidencias de Supply</div></div>
+    <div><div class="n ${CO.length?"r":""}">${CO.length}</div><div class="l">Conductores en alerta</div><div class="h">${CO.filter(c => nivel(c).k === "c").length} críticos · ${S.length} incidencias de Supply</div></div>
     <div><div class="n ${P.length?"r":""}">${P.length}</div><div class="l">Pasajeros con incidencias repetidas</div><div class="h">${P.reduce((s, c) => s + c.length, 0)} incidencias</div></div>
     <div><div class="n ${fat?"r":""}">${fat}</div><div class="l">Casos de fatiga y somnolencia</div><div class="h">siempre alerta crítica</div></div>
     <div><div class="n">${I.length}</div><div class="l">Incidencias en la ventana</div><div class="h">${abiertos(I)} sin finalizar</div></div>
   </div>
-  <div class="panel" style="margin-bottom:14px"><div class="ph"><h3>Reincidencia por conductor</h3><span>${C.length} conductor(es) · solo incidencias del área Supply (conductor y unidad); las de planificación de rutas no se atribuyen al conductor</span></div>
-  ${C.length ? `<div class="scroll"><table><thead><tr><th>Alerta</th><th>Conductor</th><th>Unidad</th><th>Flota</th><th>Incidencias</th><th>Tipos de incidencia</th><th>Última</th><th>Sin finalizar</th><th></th></tr></thead><tbody>
-  ${C.slice(0, dAll.c ? 1e9 : 10).map(c => fila("c:" + norm(c[0].cond || c[0].unidad), c, `<td><b>${esc(c[0].cond || "Sin nombre")}</b></td><td class="num">${esc([...new Set(c.map(r => r.unidad).filter(Boolean))].join(", "))}</td><td class="nw">${esc([...new Set(c.map(flotaDe).filter(Boolean))].join(", "))}</td>`)).join("")}</tbody></table></div>${mas("c", C.length)}` : `<div class="empty">Ningún conductor con reincidencia en esta ventana.</div>`}</div>
+  <div class="panel" style="margin-bottom:14px"><div class="ph"><h3>Reincidencia por conductor</h3><span>${CO.length} conductor(es) · solo incidencias del área Supply (conductor y unidad); las de planificación de rutas no se atribuyen al conductor</span></div>
+  ${CO.length ? `<div class="scroll"><table><thead><tr><th>Alerta</th><th>Conductor</th><th>Unidad</th><th>Flota</th><th>Incidencias</th><th>Tipos de incidencia</th><th>Última</th><th>Sin finalizar</th><th></th></tr></thead><tbody>
+  ${CO.slice(0, dAll.c ? 1e9 : 10).map(c => fila("c:" + norm(c[0].cond || c[0].unidad), c, `<td><b>${esc(c[0].cond || "Sin nombre")}</b></td><td class="num">${esc([...new Set(c.map(r => r.unidad).filter(Boolean))].join(", "))}</td><td class="nw">${esc([...new Set(c.map(flotaDe).filter(Boolean))].join(", "))}</td>`)).join("")}</tbody></table></div>${mas("c", CO.length)}` : `<div class="empty">Ningún conductor con reincidencia en esta ventana.</div>`}</div>
   <div class="panel" style="margin-bottom:14px"><div class="ph"><h3>Pasajeros con incidencias repetidas</h3><span>${P.length} pasajero(s)</span></div>
   ${P.length ? `<div class="scroll"><table><thead><tr><th>Alerta</th><th>Pasajero</th><th>Conductores</th><th>Rutas</th><th>Incidencias</th><th>Tipos de incidencia</th><th>Última</th><th>Sin finalizar</th><th></th></tr></thead><tbody>
   ${P.slice(0, dAll.p ? 1e9 : 10).map(c => { const cs = [...new Set(c.map(r => r.cond).filter(Boolean))]; const mismo = cs.length === 1 && c.length > 1;
