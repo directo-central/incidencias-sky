@@ -181,8 +181,10 @@ const POS = new Set(K.pos);
 let db = null, dl = null;
 // ---------- aerolíneas (clientes) ----------
 const CLIENTES = {
-  sky:   {k:"sky",   nom:"SKY",   emp:"Sky Airlines",   un:"Sky",   dias:"dias",       gest:"gestion",       cfg:"config/main",  colab:"colab/main",  secLbl:"Sección SKY"},
-  latam: {k:"latam", nom:"LATAM", emp:"LATAM Airlines", un:"Latam", dias:"latam_dias", gest:"latam_gestion", cfg:"config/latam", colab:"colab/latam", secLbl:"Área LATAM"}
+  sky:   {k:"sky",   nom:"SKY",   emp:"Sky Airlines",   un:"Sky",   dias:"dias",       gest:"gestion",       cfg:"config/main",  colab:"colab/main",  secLbl:"Sección SKY",
+         pal:{cli:"7030A0", dir:"0000FF", mail:"0A50E6", mail2:"0A50E6"}},   // formato de reporte SKY: columnas del cliente moradas, de Directo azules
+  latam: {k:"latam", nom:"LATAM", emp:"LATAM Airlines", un:"Latam", dias:"latam_dias", gest:"latam_gestion", cfg:"config/latam", colab:"colab/latam", secLbl:"Área LATAM",
+         pal:{cli:"1B0088", dir:"0A50E6", mail:"1B0088", mail2:"0A50E6"}}   // LATAM: índigo LATAM + azul Directo
 };
 let CLI = (() => { try { const c = localStorage.getItem("gestor_cli"); return CLIENTES[c] ? c : "sky"; } catch { return "sky"; } })();
 const C = () => CLIENTES[CLI];
@@ -583,7 +585,7 @@ function renderReporte() {
    <button class="btn sm" data-act="cli-cierre" ${L.filter(r => r.estado === "Finalizado" && !r.fcierre).length ? "" : "disabled"}>Registrar cierre de finalizados (${L.filter(r => r.estado === "Finalizado" && !r.fcierre).length})</button></div></div>
    <p class="note" style="margin:6px 0 0">1er contacto: el correo con el que se responde al cliente al recibir las incidencias. Cierre: el último correo al cliente con el plan de acción de los casos atendidos (solo se marca en los casos Finalizados).</p></div>
   <p class="note">${L.length} casos gestionados · ${c("Finalizado")} finalizados · ${c("En proceso")} en proceso · ${c("En planificación")+c("")} en planificación (para el cliente, los casos pendientes figuran como En planificación). Para: ${esc(cfg.clientePara) || "configura el correo del cliente"}.</p>
-  <div class="panel scroll">${L.length ? `<table class="stack rep"><thead><tr>${REP_H.map((h,i) => `<th class="${i<7?"p":"d"}">${h}</th>`).join("")}</tr></thead><tbody>
+  <div class="panel scroll">${L.length ? `<table class="stack rep"><thead><tr>${REP_H.map((h,i) => `<th style="background:#${i<7 ? C().pal.cli : C().pal.dir};color:#fff">${h}</th>`).join("")}</tr></thead><tbody>
   ${L.map(r => `<tr><td class="nw">${fdate(r.fecha)}</td><td class="nw">${esc(r.ruta)}</td><td class="num">${esc(r.unidad)}</td><td>${esc(r.cond)}</td><td>${esc(pasTxt(r))}</td><td class="num">${r.est}</td><td>${esc(r.coment)}</td><td>${esc(r.tipoInc)}</td><td class="caso">${esc(r.caso || r.subt)}</td><td>${esc(r.area)}</td><td>${esc(r.plan)}</td><td class="nw">${fdate(r.fini)}</td><td><span class="chip ${stClass(estCli(r.estado))}">${estCli(r.estado)}</span></td><td class="nw">${fdate(r.ffin)}</td><td>${esc(r.cdir)}</td></tr>`).join("")}</tbody></table>` : `<div class="empty">No hay casos en este periodo.</div>`}</div>`;
 }
 const xser = s => s ? (Date.UTC(+s.slice(0,4), +s.slice(5,7)-1, +s.slice(8,10)) - Date.UTC(1899,11,30)) / 864e5 : "";
@@ -598,7 +600,7 @@ async function descargarXlsx(nombre, headers, data, hoja, estilo) {
     const brd = {style:"thin", color:{rgb:"BFBFBF"}}, B = {top:brd, bottom:brd, left:brd, right:brd};
     const iE = headers.indexOf("Estado");
     const FN = estilo.font || "Arial", SZ = estilo.sz || 10, BB = estilo.noBorder ? {} : B;
-    headers.forEach((h, c) => { const ref = XLSX.utils.encode_cell({r:0, c}); ws[ref].s = {font:{bold: estilo.hdrBold !== false, color:{rgb:"FFFFFF"}, name:FN, sz:SZ}, fill:{fgColor:{rgb: estilo.hdrFill || (estilo.split && c < estilo.split ? "7030A0" : "0000FF")}}, alignment:{vertical:"center", horizontal:"center", wrapText:true}, border:BB}; });
+    headers.forEach((h, c) => { const ref = XLSX.utils.encode_cell({r:0, c}); ws[ref].s = {font:{bold: estilo.hdrBold !== false, color:{rgb:"FFFFFF"}, name:FN, sz:SZ}, fill:{fgColor:{rgb: estilo.hdrFill || (estilo.split && c < estilo.split ? C().pal.cli : C().pal.dir)}}, alignment:{vertical:"center", horizontal:"center", wrapText:true}, border:BB}; });
     for (let r = 1; r <= data.length; r++) for (let c = 0; c < headers.length; c++) {
       const ref = XLSX.utils.encode_cell({r, c}); if (!ws[ref]) ws[ref] = {t:"s", v:""};
       const st = {font:{name:FN, sz:SZ, bold: !!(estilo.bold && estilo.bold.includes(headers[c]))}, alignment:{...(estilo.noWrap ? {} : {wrapText:true}), ...(estilo.rowH || estilo.allCenter ? {} : {vertical:"top"}), ...(estilo.allCenter || (estilo.center && estilo.center.includes(headers[c])) ? {horizontal:"center"} : {})}, border:BB};
@@ -625,11 +627,11 @@ function repMail() {
   const mot = {}; L.forEach(r => { const k = r.tipoInc || "Sin detalle"; mot[k] = (mot[k]||0) + 1; });
   const M = Object.entries(mot).sort((a,b) => b[1]-a[1]);
   const pc = v => L.length ? Math.round(v*100/L.length) + "%" : "0%";
-  const th = 'style="background:#0A50E6;color:#fff;padding:6px 10px;border:1px solid #999;font-size:12px;text-align:left"', td = 'style="padding:6px 10px;border:1px solid #999;font-size:12px"', tdr = 'style="padding:6px 10px;border:1px solid #999;font-size:12px;text-align:right"';
+  const th = `style="background:#${C().pal.mail};color:#fff;padding:6px 10px;border:1px solid #999;font-size:12px;text-align:left"`, th2 = `style="background:#${C().pal.mail2};color:#fff;padding:6px 10px;border:1px solid #999;font-size:12px;text-align:left"`, td = 'style="padding:6px 10px;border:1px solid #999;font-size:12px"', tdr = 'style="padding:6px 10px;border:1px solid #999;font-size:12px;text-align:right"';
   const html = `<div style="font-family:Arial;font-size:13px"><p>Estimados:</p><p>Compartimos el reporte de incidencias reportadas por los pasajeros en la evaluación del servicio, del ${fdate(R0)} al ${fdate(R1)}.</p>
   <table style="border-collapse:collapse"><tr><th ${th}>Casos gestionados</th><th ${th}>En planificación</th><th ${th}>En proceso</th><th ${th}>Finalizados</th></tr>
   <tr><td ${tdr}><b>${L.length}</b></td><td ${tdr}>${pla}</td><td ${tdr}>${pro}</td><td ${tdr}>${fin}</td></tr></table>
-  <p style="margin:0">&nbsp;</p><p style="margin:0">&nbsp;</p><table style="border-collapse:collapse"><tr><th ${th}>Motivo: Calificación 1-3 estrellas</th><th ${th}>Casos</th></tr>${M.map(([k,v]) => `<tr><td ${td}>${esc(k)}</td><td ${tdr}>${v}</td></tr>`).join("")}</table>
+  <p style="margin:0">&nbsp;</p><p style="margin:0">&nbsp;</p><table style="border-collapse:collapse"><tr><th ${th2}>Motivo: Calificación 1-3 estrellas</th><th ${th2}>Casos</th></tr>${M.map(([k,v]) => `<tr><td ${td}>${esc(k)}</td><td ${tdr}>${v}</td></tr>`).join("")}</table>
   <br><p>El detalle de cada caso, junto con su respectivo plan de acción y estado, se encuentra en el archivo adjunto. Quedamos atentos a cualquier consulta o información adicional que requieran.</p><p>Saludos cordiales,</p><br></div>`;
   const text = `Estimados:\n\nCompartimos el reporte de incidencias reportadas por los pasajeros en la evaluación del servicio, del ${fdate(R0)} al ${fdate(R1)}: ${L.length} casos gestionados, ${pla} en planificación, ${pro} en proceso y ${fin} finalizados.\n\n`
     + `Motivo: Calificación 1-3 estrellas\n` + M.map(([k,v]) => `- ${k}: ${v}`).join("\n")
