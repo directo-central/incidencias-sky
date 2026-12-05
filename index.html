@@ -214,30 +214,57 @@ const SIN_TIPO = [SINCOM, PORCLAS];
 function classify(est, etiq, texto) {
   const t = " " + norm(texto) + " ";
   const ok = est <= 3 || K.neg.some(n => t.includes(n));
-  let first = null; const subs = [];
-  for (const [tipo, sub, area, tags, kws] of K.cat) {
-    let hit = etiq.some(e => { let n = norm(e); const q = n.startsWith("["); if (q && n.includes("]")) n = n.slice(n.indexOf("]")+1).trim(); return (q || est <= 3) && tags.includes(n); });
-    if (!hit && (ok || tipo.includes("somnolencia"))) hit = kws.some(k => t.includes(k));   // somnolencia se marca siempre, aunque la calificación sea alta
-    if (hit) { if (!subs.includes(sub)) subs.push(sub); if (!first) first = [tipo, area]; }
+  // partes del comentario: cada etiqueta y cada frase separada por " | " (LATAM manda un motivo por fila)
+  const partes = [...(etiq || []).map(e => ({txt:e, tag:true})), ...String(texto || "").split(" | ").filter(x => x.trim()).map(x => ({txt:x, tag:false}))];
+  const hitsDe = p => { const out = []; let n = norm(p.txt); const q = n.startsWith("["); if (q && n.includes("]")) n = n.slice(n.indexOf("]")+1).trim(); const tt = " " + norm(p.txt) + " ";
+    for (const [tipo, sub, area, tags, kws] of K.cat) {
+      let hit = p.tag && (q || est <= 3) && tags.includes(n);
+      if (!hit && !p.tag && (ok || tipo.includes("somnolencia"))) hit = kws.some(k => tt.includes(k));   // somnolencia se marca siempre
+      if (hit) out.push([tipo, sub, area]);
+    } return out; };
+  // un grupo por área responsable: dos motivos de áreas distintas = dos incidencias con su propio plan
+  const grupos = []; const sueltas = [];
+  for (const p of partes) {
+    const h = hitsDe(p); if (!h.length) { sueltas.push(p.txt); continue; }
+    for (const [tipo, sub, area] of h) {
+      let g = grupos.find(x => x.area === area);
+      if (!g) { g = {tipo, area, subs:[], partes:[]}; grupos.push(g); }
+      if (!g.subs.includes(sub)) g.subs.push(sub);
+      if (!g.partes.includes(p.txt)) g.partes.push(p.txt);
+    }
   }
-  if (first) return {tipo:first[0], area:first[1], subt:subs.join("; ")};
-  if (est > 3) return {tipo:"", area:"", subt:""};
-  const vacio = !norm(texto).trim() && !etiq.length;
-  return vacio ? {tipo:SINCOM, area:"Customer Care (revisar)", subt:SINCOM_SUB} : {tipo:PORCLAS, area:"Customer Care (revisar)", subt:PORCLAS_SUB};
+  const rank = tp => { const i = K.prio.indexOf(tp); return i < 0 ? 99 : i; };
+  grupos.forEach(g => g.tipo = K.cat.filter(c => c[2] === g.area && g.subs.includes(c[1])).map(c => c[0]).sort((x,y) => rank(x)-rank(y))[0] || g.tipo);
+  grupos.sort((x,y) => rank(x.tipo) - rank(y.tipo));
+  if (grupos.length) { grupos[0].partes.push(...sueltas); const G = grupos.map(g => ({tipo:g.tipo, area:g.area, subt:g.subs.join("; "), partes:g.partes}));
+    return {...G[0], grupos:G}; }
+  if (est > 3) return {tipo:"", area:"", subt:"", grupos:[]};
+  const vacio = !partes.length;
+  const c0 = vacio ? {tipo:SINCOM, area:"Customer Care (revisar)", subt:SINCOM_SUB} : {tipo:PORCLAS, area:"Customer Care (revisar)", subt:PORCLAS_SUB};
+  return {...c0, grupos:[{...c0, partes:partes.map(p => p.txt)}]};
 }
 
 function build() {
   rows = [];
   for (const f of Object.keys(dias).sort()) for (const e of (dias[f].evals || [])) {
     const c = classify(e.est, e.etiq || [], e.texto || "");
-    const g = gest[e.id] || {};
-    const tipoReg = g.tipoReg || (e.est <= 3 ? LI : (c.tipo ? LA : LP));
-    const area = g.area ?? c.area;
-    rows.push({ ...e, fecha:f, tipoReg,
-      coment: [e.texto, (e.etiq||[]).join(" | ")].filter(Boolean).join(" | "),
-      tipoInc: (g.tipoInc && g.tipoInc !== "Sin detalle") ? g.tipoInc : c.tipo, subt: (g.tipoInc === "Sin detalle" || g.subt == null) ? c.subt : g.subt, caso: g.caso || "", area,
-      resp: g.resp ?? (areaCfg(area)?.resp || ""), plan: g.plan || "", fini: g.fini || "",
-      estado: tipoReg === LP ? "" : (g.estado || ""), ffin: g.ffin || "", cdir: g.cdir || "", fcont: g.fcont || "", fcierre: g.fcierre || "" });
+    const full = [e.texto, (e.etiq||[]).join(" | ")].filter(Boolean).join(" | ");
+    const g0 = gest[e.id];
+    // casos ya gestionados antes de separar por área se mantienen como un solo caso
+    const G = (c.grupos.length > 1 && (!g0 || g0.v2)) ? c.grupos
+      : c.grupos.length > 1 ? [{...c.grupos[0], subt: c.grupos.map(x => x.subt).join("; "), partes: c.grupos.flatMap(x => x.partes)}] : [c.grupos[0] || c];
+    G.forEach((cg, i) => {
+      const id = i ? `${e.id}~${safe(cg.area)}` : e.id;
+      const g = gest[id] || {};
+      const tipoReg = g.tipoReg || (e.est <= 3 ? LI : (cg.tipo ? LA : LP));
+      const area = g.area ?? cg.area;
+      const legacySD = g.tipoInc === "Sin detalle";
+      rows.push({ ...e, id, extra: i > 0, nInc: G.length, iInc: i + 1, fecha:f, tipoReg,
+        coment: G.length > 1 ? (cg.partes || []).join(" | ") : full, comentFull: full,
+        tipoInc: (g.tipoInc && !legacySD) ? g.tipoInc : cg.tipo, subt: (legacySD || g.subt == null) ? cg.subt : g.subt, caso: g.caso || "", area,
+        resp: g.resp ?? (areaCfg(area)?.resp || ""), plan: g.plan || "", fini: g.fini || "",
+        estado: tipoReg === LP ? "" : (g.estado || ""), ffin: g.ffin || "", cdir: g.cdir || "", fcont: g.fcont || "", fcierre: g.fcierre || "" });
+    });
   }
 }
 const gestionables = r => r.tipoReg !== LP;
@@ -263,13 +290,13 @@ function renderDias(sel) {
   else if (base.length === 7) { const [a,b] = rango(); for (let d = a; d <= b; d = addD(d,1)) dias.push(d); }
   else { tipo = "sem"; dias = [...new Set(rows.map(r => lunes(r.fecha)))].sort(); }
   const cel = dias.map(d => {
-    const L = rows.filter(r => tipo === "sem" ? lunes(r.fecha) === d : r.fecha === d);
-    const inc = L.filter(r => r.tipoReg === LI).length, ale = L.filter(r => r.tipoReg === LA).length;
+    const L = rows.filter(r => tipo === "sem" ? lunes(r.fecha) === d : r.fecha === d), LE = L.filter(r => !r.extra);
+    const inc = LE.filter(r => r.tipoReg === LI).length, ale = LE.filter(r => r.tipoReg === LA).length;
     const g = L.filter(gestionables), fin = g.filter(r => r.estado === "Finalizado").length;
     const lab = tipo === "sem" ? `Sem ${semNum(d)} · ${+d.slice(8)} ${NM[+d.slice(5,7)-1]}` : `${ND[toDate(d).getDay()]} ${+d.slice(8)} ${NM[+d.slice(5,7)-1]}`;
     const val = tipo === "sem" ? "W:"+d : "D:"+d;
-    return `<button class="dia ${L.length?"":"vacio"}" data-per="${val}" aria-pressed="${sel===val}" title="${L.length} evaluaciones · ${inc} de 1-3★ · ${ale} de 4-5★ con queja · ${fin} de ${g.length} finalizados">
-      <div class="d">${lab}</div><div class="t">${L.length}</div><div class="s">${g.length ? `<b>${g.length}</b> a gestionar` : "sin casos"}</div>
+    return `<button class="dia ${L.length?"":"vacio"}" data-per="${val}" aria-pressed="${sel===val}" title="${LE.length} evaluaciones · ${inc} de 1-3★ · ${ale} de 4-5★ con queja · ${fin} de ${g.length} finalizados">
+      <div class="d">${lab}</div><div class="t">${LE.length}</div><div class="s">${g.length ? `<b>${g.length}</b> a gestionar` : "sin casos"}</div>
       <div class="mb"><i style="width:${g.length ? fin*100/g.length : 0}%"></i></div></button>`;
   }).join("");
   $("#dias").innerHTML = cel;
@@ -291,7 +318,7 @@ function renderHead() {
     + `<option value="" ${sel===""?"selected":""}>Todo el periodo</option>`;
   if (conectado) $("#dbst").textContent = ultima ? `datos cargados hasta el ${fdate(ultima)}` : "sin datos cargados";
   renderDias(sel);
-  const p = rows.filter(inMes), g = p.filter(gestionables);
+  const p = rows.filter(r => inMes(r) && !r.extra), g = rows.filter(r => inMes(r) && gestionables(r));
   const n = s => g.filter(r => r.estado === s).length;
   const fin = n("Finalizado"), pn = n(""), pl = n("En planificación"), pr = n("En proceso");
   const inc = p.filter(r => r.est <= 3).length, alt = p.filter(r => r.est >= 4).length;
@@ -362,7 +389,7 @@ function renderDash() {
   const mas = (k, n) => n > 10 ? `<div style="padding:10px 16px"><button class="btn sm" data-dall="${k}">${dAll[k] ? "Mostrar solo los 10 primeros" : `Ver todos (${n})`}</button></div>` : "";
   const opts = [["per","Periodo seleccionado"],["30","Últimos 30 días"],["60","Últimos 60 días"],["90","Últimos 90 días"],["all","Todo el historial"]];
   return `<div class="filters"><div style="grid-column:span 2"><label for="dv">Ventana para medir reincidencia</label><select id="dv">${opts.map(([v,l]) => `<option value="${v}" ${DV===v?"selected":""}>${l}</option>`).join("")}</select></div>
-    <div style="grid-column:span 3;align-self:end;font-size:13px;color:var(--mut)">Del ${a ? fdate(a) : "inicio"} al ${fdate(b)} · ${W.length} evaluaciones · ${I.length} incidencias (1-3★ y 4-5★ con queja). Reincidencia = 2 o más incidencias; crítico = 3 o más o un caso de fatiga.</div></div>
+    <div style="grid-column:span 3;align-self:end;font-size:13px;color:var(--mut)">Del ${a ? fdate(a) : "inicio"} al ${fdate(b)} · ${W.filter(r => !r.extra).length} evaluaciones · ${I.length} incidencias (1-3★ y 4-5★ con queja). Reincidencia = 2 o más incidencias; crítico = 3 o más o un caso de fatiga.</div></div>
   <div class="dk">
     <div><div class="n ${C.length?"r":""}">${C.length}</div><div class="l">Conductores en alerta</div><div class="h">${C.filter(c => nivel(c).k === "c").length} críticos · ${S.length} incidencias de Supply</div></div>
     <div><div class="n ${P.length?"r":""}">${P.length}</div><div class="l">Pasajeros con incidencias repetidas</div><div class="h">${P.reduce((s, c) => s + c.length, 0)} incidencias</div></div>
@@ -403,7 +430,7 @@ function renderCasos() {
 function editor(r) {
   const areas = (cfg.areas||DEF_AREAS).map(a => a.area);
   return `<tr class="ed"><td colspan="9"><div class="edgrid">
-    <div class="w4"><label class="note">Comentario del pasajero · ${esc(pasTxt(r))}${secDe(r) ? " · " + C().secLbl + " " + esc(secDe(r)) : ""} · ${esc(r.tipoReg)}</label><div class="quote">${esc(r.coment) || "<i>El pasajero calificó con " + r.est + "★ y no dejó comentario ni marcó un motivo.</i>"}</div></div>
+    <div class="w4"><label class="note">${r.nInc > 1 ? `<b style="color:var(--sky)">Incidencia ${r.iInc} de ${r.nInc} de esta evaluación</b> (cada área gestiona su motivo con su propio plan) · ` : ""}Comentario del pasajero · ${esc(pasTxt(r))}${secDe(r) ? " · " + C().secLbl + " " + esc(secDe(r)) : ""} · ${esc(r.tipoReg)}</label><div class="quote">${esc(r.coment) || "<i>El pasajero calificó con " + r.est + "★ y no dejó comentario ni marcó un motivo.</i>"}</div></div>
     <div class="f"><label for="e_tipo">Tipo de incidencia</label><select id="e_tipo">${opts([...K.prio, ...SIN_TIPO], r.tipoInc)}</select></div>
     <div class="f w2"><label for="e_caso">Caso (resumen de la queja)</label><input id="e_caso" type="text" value="${esc(r.caso)}" placeholder="Ej.: unidad no cuenta con aire acondicionado"></div>
     <div class="f w4"><label for="e_subt">Subtipos relacionados</label><input id="e_subt" type="text" value="${esc(r.subt)}"></div>
@@ -517,6 +544,7 @@ async function leerFlota(file) {
 }
 async function escribir(path, data) {
   if (!db) { toast("No hay conexión con la base de datos"); return false; }
+  if (String(path).startsWith(C().gest + "/") && data && typeof data === "object") data = {...data, v2:1};
   try { await db.doc(path).set(data); return true; }
   catch (e) { toast(e.code === "invalid_argument" || e.code === "permission-denied" ? "No tienes permiso para editar (pide acceso de colaborador)" : "No se pudo guardar: " + (e.message||e.code)); return false; }
 }
@@ -781,7 +809,7 @@ function unirEvals(L) {
 }
 function prepararImport(evs) {
   const keys = new Set(), ids = new Set();
-  for (const r of rows) { ids.add(r.id); keys.add(r.id.replace(/-\d+$/,"") + "|" + norm(r.coment).slice(0,40)); }
+  for (const r of rows) { ids.add(r.id); if (r.extra) continue; keys.add(r.id.replace(/-\d+$/,"") + "|" + norm(r.comentFull ?? r.coment).slice(0,40)); }
   const nuevas = []; let dup = 0;
   for (const e of evs) {
     if (!e.fecha) continue;
