@@ -263,10 +263,12 @@ function build() {
       rows.push({ ...e, id, extra: i > 0, nInc: G.length, iInc: i + 1, fecha:f, tipoReg,
         coment: G.length > 1 ? (cg.partes || []).join(" | ") : full, comentFull: full,
         tipoInc: (g.tipoInc && !legacySD) ? g.tipoInc : cg.tipo, subt: (legacySD || g.subt == null) ? cg.subt : g.subt, caso: g.caso || "", area,
+        _sc: `Calificación de ${e.est} estrella${e.est === 1 ? "" : "s"} sin comentario del pasajero`,
         resp: g.resp ?? (areaCfg(area)?.resp || ""), plan: g.plan || "", fini: g.fini || "",
         estado: tipoReg === LP ? "" : (g.estado || ""), ffin: g.ffin || "", cdir: g.cdir || "", fcont: g.fcont || "", fcierre: g.fcierre || "" });
     });
   }
+  for (const r of rows) { if (r.tipoInc === SINCOM) r.caso = r._sc; delete r._sc; }   // texto estándar: el motivo es solo la calificación
 }
 const gestionables = r => r.tipoReg !== LP;
 const iso = d => d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
@@ -455,7 +457,7 @@ function barraIA(L) {
   return `<div class="ia"><button class="btn sm pri" data-act="ia" ${pend.length && !iaBusy ? "" : "disabled"}>${iaBusy ? "Generando…" : `Generar “Caso” con IA (${pend.length})`}</button><span class="note">${esc(iaMsg || "Claude lee el comentario y resume la queja en una frase corta, eligiendo solo los subtipos relacionados.")}</span></div>`;
 }
 async function generarCasos() {
-  const pend = filtrados().filter(r => !r.caso);
+  const pend = filtrados().filter(r => !r.caso && r.tipoInc !== SINCOM);
   if (!pend.length || !sample) return;
   iaBusy = true; let hechos = 0;
   try {
@@ -697,6 +699,8 @@ function tipologia(r) {   // tipo de incidencia de Directo -> tipología de la B
   if (t === "Climatización" || t === "Estado del vehículo") return ["Unidad sin condiciones para atención", "Reforzar la inspección de unidades"];
   if (t === "Planificación de ruta") return ["Error en planificación", "Error en planificación de ruta"];
   if (t === "Puntualidad") return ["Tardanza con servicio realizado", ""];
+  if (t === SINCOM) return ["Calificación baja sin comentario", "Pasajero no indicó el motivo de su calificación"];
+  if (t === PORCLAS) return ["Comentario por clasificar", ""];
   return ["", ""];
 }
 const areaBD = a => /^Supply/.test(a) ? "Supply" : /The Optimal/.test(a) ? "The Optimal" : /^Planificaci/.test(a) ? "Planificación" : /Customer/.test(a) ? "Customer Care" : a;
@@ -705,7 +709,7 @@ function bdqXlsx() {
   if (!L.length) { toast("No hay casos a gestionar en este periodo"); return; }
   descargarXlsx(`BD_Incidencias_${C().nom}${F.mes ? "_"+rango().join("_al_") : ""}.xlsx`, BDQ_H, L.map(r => { const [tipo, causa] = tipologia(r); return [
     "Jorge", xser(r.fecha), r.tipoReg === LI ? "Calificación 1-3 estrellas" : "OMW", "", xser(r.fecha), C().un, "", "Routing", "Reserva",
-    r.ruta, "Aerolínea", pasNom(r) || r.dni, C().emp, flotaDe(r), r.unidad, r.cond, r.coment, "", areaBD(r.area), tipo, "", tipo ? "Inconformidad con el svc realizado" : "",
+    r.ruta, "Aerolínea", pasNom(r) || r.dni, C().emp, flotaDe(r), r.unidad, r.cond, r.coment || r.caso, "", areaBD(r.area), tipo, "", tipo ? "Inconformidad con el svc realizado" : "",
     r.caso || r.subt, causa, r.cdir, r.plan, "", xser(r.fcont), xser(r.fcierre), "", "", "", "", ""]; }), "Data",
     {hdrFill:"002060", hdrBold:false, font:"Calibri", sz:11, allCenter:true, noBorder:true, noWrap:true, hdrH:45.6,
      widths:{"Atendido por:":18.8,"Flota":11.8,"N° Móvil":18.8,"Área responsable":36.8,"Tipo de Incidencia":18.8,"Caso":34.8,"Causa":38,"Acción correctiva Conductor / Operación":45.3,"Acción correctiva de cara al Cliente":18.8,"Estatus":11.8,"Días de respuesta":18.8,"Mes":11.8,"Columna1":18.8}});
