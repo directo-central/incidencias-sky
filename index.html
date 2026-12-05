@@ -570,7 +570,7 @@ function cuerpo(L) {
   const a = areaCfg(L[0].area) || {};
   const th = 'bgcolor="#0A50E6" style="background:#0A50E6;color:#FFFFFF;padding:6px;border:1px solid #999;font-size:12px;text-align:left"', td = 'style="padding:6px;border:1px solid #999;font-size:12px;vertical-align:top"';
   return `<div style="font-family:Arial;font-size:13px"><p>Estimado(s) ${esc(a.resp||"")}:</p><p>Les compartimos la siguiente incidencia reportada por pasajeros de ${C().nom} en la evaluación del servicio. Agradeceremos nos indiquen el <b>plan de acción / acciones correctivas</b> respondiendo este correo <b>sin modificar el asunto</b>.</p>
-  <table style="border-collapse:collapse"><tr>${["Fecha","Ruta","Unidad","Conductor","Pasajero (DNI)","Estrellas","Tipo de incidencia","Caso","Comentario del pasajero"].map(h=>`<th ${th}>${blanco(h)}</th>`).join("")}</tr>
+  <table style="border-collapse:collapse"><tr>${["Fecha","Ruta","Unidad","Conductor","Pasajero (DNI)","Estrellas","Tipo de incidencia","Caso","Comentario del pasajero"].map(h=>`<td ${th}>${blanco(h)}</td>`).join("")}</tr>
   ${L.map(r => `<tr>${[fdate(r.fecha),r.ruta,r.unidad,r.cond,pasTxt(r),r.est,r.tipoInc,r.caso||r.subt,r.coment].map(v=>`<td ${td}>${esc(v)}</td>`).join("")}</tr>`).join("")}</table>
   <p>Quedamos atentos.</p><p>Saludos cordiales,</p><br></div>`;
 }
@@ -602,7 +602,8 @@ function renderCorreos() {
 }
 async function copiar(html, text) {
   try {
-    if (html && window.ClipboardItem) await navigator.clipboard.write([new ClipboardItem({"text/html":new Blob([html],{type:"text/html"}),"text/plain":new Blob([text],{type:"text/plain"})})]);
+    const doc = `<html><head><meta charset="utf-8"></head><body>${html}</body></html>`;
+    if (html && window.ClipboardItem) await navigator.clipboard.write([new ClipboardItem({"text/html":new Blob([doc],{type:"text/html"}),"text/plain":new Blob([text],{type:"text/plain"})})]);
     else await navigator.clipboard.writeText(text);
     toast("Copiado. Pégalo en Outlook con Ctrl + V");
   } catch { toast("No se pudo copiar automáticamente: selecciona el texto y usa Ctrl + C"); }
@@ -672,9 +673,9 @@ function repMail() {
   const pc = v => L.length ? Math.round(v*100/L.length) + "%" : "0%";
   const th = `bgcolor="#${C().pal.mail}" style="background:#${C().pal.mail};color:#FFFFFF;padding:6px 10px;border:1px solid #999;font-size:12px;text-align:left"`, th2 = `bgcolor="#${C().pal.mail2}" style="background:#${C().pal.mail2};color:#FFFFFF;padding:6px 10px;border:1px solid #999;font-size:12px;text-align:left"`, td = 'style="padding:6px 10px;border:1px solid #999;font-size:12px"', tdr = 'style="padding:6px 10px;border:1px solid #999;font-size:12px;text-align:right"';
   const html = `<div style="font-family:Arial;font-size:13px"><p>Estimados:</p><p>Compartimos el reporte de incidencias reportadas por los pasajeros en la evaluación del servicio, del ${fdate(R0)} al ${fdate(R1)}.</p>
-  <table style="border-collapse:collapse"><tr><th ${th}>${blanco("Casos gestionados")}</th><th ${th}>${blanco("En planificación")}</th><th ${th}>${blanco("En proceso")}</th><th ${th}>${blanco("Finalizados")}</th></tr>
+  <table style="border-collapse:collapse"><tr><td ${th}>${blanco("Casos gestionados")}</td><td ${th}>${blanco("En planificación")}</td><td ${th}>${blanco("En proceso")}</td><td ${th}>${blanco("Finalizados")}</td></tr>
   <tr><td ${tdr}><b>${L.length}</b></td><td ${tdr}>${pla}</td><td ${tdr}>${pro}</td><td ${tdr}>${fin}</td></tr></table>
-  <p style="margin:0">&nbsp;</p><p style="margin:0">&nbsp;</p><table style="border-collapse:collapse"><tr><th ${th2}>${blanco("Motivo: Calificación 1-3 estrellas")}</th><th ${th2}>${blanco("Casos")}</th></tr>${M.map(([k,v]) => `<tr><td ${td}>${esc(k)}</td><td ${tdr}>${v}</td></tr>`).join("")}</table>
+  <p style="margin:0">&nbsp;</p><p style="margin:0">&nbsp;</p><table style="border-collapse:collapse"><tr><td ${th2}>${blanco("Motivo: Calificación 1-3 estrellas")}</td><td ${th2}>${blanco("Casos")}</td></tr>${M.map(([k,v]) => `<tr><td ${td}>${esc(k)}</td><td ${tdr}>${v}</td></tr>`).join("")}</table>
   <br><p>El detalle de cada caso, junto con su respectivo plan de acción y estado, se encuentra en el archivo adjunto. Quedamos atentos a cualquier consulta o información adicional que requieran.</p><p>Saludos cordiales,</p><br></div>`;
   const text = `Estimados:\n\nCompartimos el reporte de incidencias reportadas por los pasajeros en la evaluación del servicio, del ${fdate(R0)} al ${fdate(R1)}: ${L.length} casos gestionados, ${pla} en planificación, ${pro} en proceso y ${fin} finalizados.\n\n`
     + `Motivo: Calificación 1-3 estrellas\n` + M.map(([k,v]) => `- ${k}: ${v}`).join("\n")
@@ -806,7 +807,7 @@ function parseLlegando(aoa) {
   return unirEvals(out);
 }
 // texto blanco que Outlook respeta al pegar (algunos clientes ignoran el color del <th>)
-const blanco = t => `<font color="#FFFFFF"><b style="color:#FFFFFF">${t}</b></font>`;
+const blanco = t => `<span style="color:#FFFFFF;mso-style-textfill-fill-color:#FFFFFF"><font color="#FFFFFF"><b><span style="color:#FFFFFF">${t}</span></b></font></span>`;
 function unirEvals(L) {
   const m = new Map(), out = [];
   for (const e of L) {
