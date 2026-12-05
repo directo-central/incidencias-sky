@@ -207,6 +207,10 @@ const stLabel = s => s || "Pendiente";
 const toDate = s => s ? new Date(+s.slice(0,4), +s.slice(5,7)-1, +s.slice(8,10)) : null;
 
 // ---------- clasificación (misma lógica del Excel) ----------
+// calificaciones bajas que no se pueden tipificar solas
+const SINCOM = "Calificación 1-3★ sin comentario", SINCOM_SUB = "El pasajero no indicó el motivo de su calificación baja";
+const PORCLAS = "Comentario por clasificar", PORCLAS_SUB = "Revisar el comentario del pasajero y asignar el tipo de incidencia";
+const SIN_TIPO = [SINCOM, PORCLAS];
 function classify(est, etiq, texto) {
   const t = " " + norm(texto) + " ";
   const ok = est <= 3 || K.neg.some(n => t.includes(n));
@@ -217,7 +221,9 @@ function classify(est, etiq, texto) {
     if (hit) { if (!subs.includes(sub)) subs.push(sub); if (!first) first = [tipo, area]; }
   }
   if (first) return {tipo:first[0], area:first[1], subt:subs.join("; ")};
-  return est <= 3 ? {tipo:"Sin detalle", area:"Customer Care (revisar)", subt:""} : {tipo:"", area:"", subt:""};
+  if (est > 3) return {tipo:"", area:"", subt:""};
+  const vacio = !norm(texto).trim() && !etiq.length;
+  return vacio ? {tipo:SINCOM, area:"Customer Care (revisar)", subt:SINCOM_SUB} : {tipo:PORCLAS, area:"Customer Care (revisar)", subt:PORCLAS_SUB};
 }
 
 function build() {
@@ -229,7 +235,7 @@ function build() {
     const area = g.area ?? c.area;
     rows.push({ ...e, fecha:f, tipoReg,
       coment: [e.texto, (e.etiq||[]).join(" | ")].filter(Boolean).join(" | "),
-      tipoInc: g.tipoInc ?? c.tipo, subt: g.subt ?? c.subt, caso: g.caso || "", area,
+      tipoInc: (g.tipoInc && g.tipoInc !== "Sin detalle") ? g.tipoInc : c.tipo, subt: (g.tipoInc === "Sin detalle" || g.subt == null) ? c.subt : g.subt, caso: g.caso || "", area,
       resp: g.resp ?? (areaCfg(area)?.resp || ""), plan: g.plan || "", fini: g.fini || "",
       estado: tipoReg === LP ? "" : (g.estado || ""), ffin: g.ffin || "", cdir: g.cdir || "", fcont: g.fcont || "", fcierre: g.fcierre || "" });
   }
@@ -379,7 +385,7 @@ function renderDash() {
 function renderCasos() {
   const L = filtrados();
   const areas = (cfg.areas||DEF_AREAS).map(a => a.area);
-  const tipos = [...K.prio, "Sin detalle"];
+  const tipos = [...K.prio, ...SIN_TIPO];
   return `<div class="filters">
     <div><label for="fe">Estado</label><select id="fe" data-f="estado">${[["abiertos","Abiertos"],["todos","Todos"],["Pendiente","Pendiente"],...ST.map(s=>[s,s])].map(([v,l])=>`<option value="${v}" ${F.estado===v?"selected":""}>${l}</option>`).join("")}</select></div>
     <div><label for="fa">Área responsable</label><select id="fa" data-f="area">${opts(areas, F.area, "Todas")}</select></div>
@@ -397,8 +403,8 @@ function renderCasos() {
 function editor(r) {
   const areas = (cfg.areas||DEF_AREAS).map(a => a.area);
   return `<tr class="ed"><td colspan="9"><div class="edgrid">
-    <div class="w4"><label class="note">Comentario del pasajero · ${esc(pasTxt(r))}${secDe(r) ? " · " + C().secLbl + " " + esc(secDe(r)) : ""} · ${esc(r.tipoReg)}</label><div class="quote">${esc(r.coment) || "<i>Sin comentario</i>"}</div></div>
-    <div class="f"><label for="e_tipo">Tipo de incidencia</label><select id="e_tipo">${opts([...K.prio,"Sin detalle"], r.tipoInc)}</select></div>
+    <div class="w4"><label class="note">Comentario del pasajero · ${esc(pasTxt(r))}${secDe(r) ? " · " + C().secLbl + " " + esc(secDe(r)) : ""} · ${esc(r.tipoReg)}</label><div class="quote">${esc(r.coment) || "<i>El pasajero calificó con " + r.est + "★ y no dejó comentario ni marcó un motivo.</i>"}</div></div>
+    <div class="f"><label for="e_tipo">Tipo de incidencia</label><select id="e_tipo">${opts([...K.prio, ...SIN_TIPO], r.tipoInc)}</select></div>
     <div class="f w2"><label for="e_caso">Caso (resumen de la queja)</label><input id="e_caso" type="text" value="${esc(r.caso)}" placeholder="Ej.: unidad no cuenta con aire acondicionado"></div>
     <div class="f w4"><label for="e_subt">Subtipos relacionados</label><input id="e_subt" type="text" value="${esc(r.subt)}"></div>
     <div class="f"><label for="e_estado">Estado</label><select id="e_estado"><option value="">Pendiente</option>${opts(ST, r.estado)}</select></div>
@@ -535,7 +541,7 @@ const asunto = L => `Incidencia ${C().nom} - Ruta ${L[0].ruta} - ${L[0].tipoInc}
 function textoPlano(L) {
   const a = areaCfg(L[0].area) || {};
   return `Estimado(s) ${a.resp||""}:\n\nLes compartimos la siguiente incidencia reportada por pasajeros de ${C().nom} en la evaluación del servicio. Agradeceremos nos indiquen el plan de acción / acciones correctivas respondiendo este correo sin modificar el asunto.\n\n`
-    + L.map(r => `Fecha: ${fdate(r.fecha)} | Ruta: ${r.ruta} | Unidad: ${r.unidad} | Conductor: ${r.cond} | Pasajero: ${pasTxt(r)} | Estrellas: ${r.est} | ${r.tipoInc || "Sin detalle"}${r.subt ? " (" + r.subt + ")" : ""}\nComentario: ${r.coment || "(sin comentario)"}`).join("\n\n")
+    + L.map(r => `Fecha: ${fdate(r.fecha)} | Ruta: ${r.ruta} | Unidad: ${r.unidad} | Conductor: ${r.cond} | Pasajero: ${pasTxt(r)} | Estrellas: ${r.est} | ${r.tipoInc || SINCOM}${r.subt ? " (" + r.subt + ")" : ""}\nComentario: ${r.coment || "El pasajero no dejó comentario."}`).join("\n\n")
     + `\n\nQuedamos atentos.\n\nSaludos cordiales,\n`;
 }
 function renderCorreos() {
@@ -624,7 +630,7 @@ function repXlsx() {
 function repMail() {
   const L = repRows(); const n = s => L.filter(r => estCli(r.estado) === s).length;
   const fin = n("Finalizado"), pro = n("En proceso"), pla = n("En planificación");
-  const mot = {}; L.forEach(r => { const k = r.tipoInc || "Sin detalle"; mot[k] = (mot[k]||0) + 1; });
+  const mot = {}; L.forEach(r => { const k = r.tipoInc || SINCOM; mot[k] = (mot[k]||0) + 1; });
   const M = Object.entries(mot).sort((a,b) => b[1]-a[1]);
   const pc = v => L.length ? Math.round(v*100/L.length) + "%" : "0%";
   const th = `bgcolor="#${C().pal.mail}" style="background:#${C().pal.mail};color:#FFFFFF;padding:6px 10px;border:1px solid #999;font-size:12px;text-align:left"`, th2 = `bgcolor="#${C().pal.mail2}" style="background:#${C().pal.mail2};color:#FFFFFF;padding:6px 10px;border:1px solid #999;font-size:12px;text-align:left"`, td = 'style="padding:6px 10px;border:1px solid #999;font-size:12px"', tdr = 'style="padding:6px 10px;border:1px solid #999;font-size:12px;text-align:right"';
