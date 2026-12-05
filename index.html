@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Gestor Incidencias SKY</title>
+<title>Gestor de Incidencias · Calidad Directo</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -26,8 +26,9 @@ header{background:var(--card);color:var(--ink);padding:22px max(4vw,16px) 0;bord
 .top{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between;max-width:1280px;margin:0 auto}
 h1{font-size:clamp(24px,3vw,34px);line-height:1.05;margin:0;font-weight:800;letter-spacing:-.01em}
 h1{display:flex;align-items:center;gap:12px}h1 img{width:44px;height:44px;border-radius:10px;flex:none}
-.cli{color:#7c048c}
-:root[data-theme=dark] .cli{color:#d36be0}
+.cli{color:#7c048c}.cli.latam{color:#1b0088}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--card)}.seg button{border:0;background:transparent;padding:9px 14px;font:inherit;font-weight:800;color:var(--mut);cursor:pointer}.seg button[aria-pressed=true]{background:var(--ink);color:var(--card)}.seg button[data-cli=sky][aria-pressed=true]{background:#7c048c;color:#fff}.seg button[data-cli=latam][aria-pressed=true]{background:#1b0088;color:#fff}
+:root[data-theme=dark] .cli{color:#d36be0}:root[data-theme=dark] .cli.latam{color:#8f86ff}
 .sub{color:var(--mut);font-size:13px;margin-top:4px}
 .acts{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .btn{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-weight:700;display:inline-flex;align-items:center;gap:8px}
@@ -137,8 +138,9 @@ footer a{color:var(--sky)}
 <body>
 <header>
   <div class="top">
-    <div><h1><img src="data:image/png;base64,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" alt="Directo">Incidencias <span class="cli">SKY</span></h1><div class="sub">Calidad Directo · evaluaciones de pasajeros con estrellas · <span id="dbst">conectando…</span><span id="usr"></span></div></div>
+    <div><h1><img src="data:image/png;base64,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" alt="Directo">Incidencias <span class="cli" id="cliNom">SKY</span></h1><div class="sub">Calidad Directo · evaluaciones de pasajeros con estrellas · <span id="dbst">conectando…</span><span id="usr"></span></div></div>
     <div class="acts">
+      <div class="seg" role="group" aria-label="Aerolínea"><button data-cli="sky" aria-pressed="true">SKY</button><button data-cli="latam" aria-pressed="false">LATAM</button></div>
       <select id="mes" aria-label="Periodo" style="width:auto;min-width:150px;background:var(--card);color:var(--ink);border-color:var(--line)"></select>
       <label class="btn pri" for="file">Importar descarga</label>
       <input id="file" type="file" accept=".xlsx,.xls,.csv" hidden>
@@ -177,7 +179,16 @@ const COLS = ["Fecha","Ruta","Unidad","Conductor","DNI","Estrellas","Tipo regist
 const POS = new Set(K.pos);
 
 let db = null, dl = null;
-let dias = {}, gest = {}, cfg = {areas:DEF_AREAS, clientePara:"", clienteCc:"", firma:"Calidad Directo"};
+// ---------- aerolíneas (clientes) ----------
+const CLIENTES = {
+  sky:   {k:"sky",   nom:"SKY",   emp:"Sky Airlines",   un:"Sky",   dias:"dias",       gest:"gestion",       cfg:"config/main",  colab:"colab/main",  secLbl:"Sección SKY"},
+  latam: {k:"latam", nom:"LATAM", emp:"LATAM Airlines", un:"Latam", dias:"latam_dias", gest:"latam_gestion", cfg:"config/latam", colab:"colab/latam", secLbl:"Área LATAM"}
+};
+let CLI = (() => { try { const c = localStorage.getItem("gestor_cli"); return CLIENTES[c] ? c : "sky"; } catch { return "sky"; } })();
+const C = () => CLIENTES[CLI];
+const CFG0 = {areas:DEF_AREAS, clientePara:"", clienteCc:"", firma:"Calidad Directo"};
+const STORE = Object.fromEntries(Object.keys(CLIENTES).map(k => [k, {dias:{}, gest:{}, cfg:{}, colab:{m:{}, n:0, fecha:""}, listo:{}}]));
+let dias = {}, gest = {}, cfg = {...CFG0};
 let rows = [];               // evaluaciones con clasificación + gestión
 let tab = "casos", dOpen = null, DV = "30", dAll = {}, open = null, page = 0, pending = null;
 const F = {mes:null, estado:"abiertos", area:"", tipo:"", q:""};
@@ -257,6 +268,9 @@ function renderDias(sel) {
 }
 
 function renderHead() {
+  const cn = $("#cliNom"); cn.textContent = C().nom; cn.className = "cli " + CLI;
+  document.querySelectorAll("[data-cli]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.cli === CLI)));
+  document.title = `Incidencias ${C().nom} · Calidad Directo`;
   const fechas = rows.map(r => r.fecha).sort();
   const ultima = fechas[fechas.length-1] || "";
   if (F.mes === null && ultima) F.mes = "W:" + lunes(ultima);
@@ -353,10 +367,10 @@ function renderDash() {
   <div class="panel" style="margin-bottom:14px"><div class="ph"><h3>Pasajeros con incidencias repetidas</h3><span>${P.length} pasajero(s)</span></div>
   ${P.length ? `<div class="scroll"><table><thead><tr><th>Alerta</th><th>Pasajero</th><th>Conductores</th><th>Rutas</th><th>Incidencias</th><th>Tipos de incidencia</th><th>Última</th><th>Sin finalizar</th><th></th></tr></thead><tbody>
   ${P.slice(0, dAll.p ? 1e9 : 10).map(c => { const cs = [...new Set(c.map(r => r.cond).filter(Boolean))]; const mismo = cs.length === 1 && c.length > 1;
-    return fila("p:" + c[0].dni, c, `<td><b>${esc(pasNom(c[0]) || c[0].dni)}</b><br><small style="color:var(--mut)">DNI ${esc(c[0].dni)}${secDe(c[0]) ? " · Sección " + esc(secDe(c[0])) : ""}</small></td><td>${esc(cs.join(", "))}${mismo ? ` <span class="tg" style="color:var(--red)">mismo conductor</span>` : ""}</td><td class="num">${new Set(c.map(r => r.ruta)).size}</td>`); }).join("")}</tbody></table></div>${mas("p", P.length)}` : `<div class="empty">Ningún pasajero con más de una incidencia en esta ventana.</div>`}</div>
+    return fila("p:" + c[0].dni, c, `<td><b>${esc(pasNom(c[0]) || c[0].dni)}</b><br><small style="color:var(--mut)">${CLI === "latam" ? "BP" : "DNI"} ${esc(c[0].dni)}${secDe(c[0]) ? " · " + esc(secDe(c[0])) : ""}</small></td><td>${esc(cs.join(", "))}${mismo ? ` <span class="tg" style="color:var(--red)">mismo conductor</span>` : ""}</td><td class="num">${new Set(c.map(r => r.ruta)).size}</td>`); }).join("")}</tbody></table></div>${mas("p", P.length)}` : `<div class="empty">Ningún pasajero con más de una incidencia en esta ventana.</div>`}</div>
   <div class="dgrid">
     <div class="panel"><div class="ph"><h3>Incidencias por tipo</h3><span>${I.length}</span></div><div class="hb">${barras(cuenta(r => r.tipoInc))}</div></div>
-    <div class="panel"><div class="ph"><h3>Incidencias por sección SKY del pasajero</h3><span>${colab.n ? "según colaboradores de Llegando" : "sin lista de colaboradores"}</span></div><div class="hb">${barras(cuenta(r => secDe(r) || (colab.n ? "No figura en colaboradores" : "")))}</div></div>
+    <div class="panel"><div class="ph"><h3>Incidencias por ${C().secLbl.toLowerCase().replace(/ .*/,"")} del pasajero (${C().nom})</h3><span>${CLI === "latam" ? "según la descarga de Llegando" : colab.n ? "según colaboradores de Llegando" : "sin lista de colaboradores"}</span></div><div class="hb">${barras(cuenta(r => secDe(r) || (CLI === "latam" || colab.n ? "Sin dato" : "")))}</div></div>
     <div class="panel"><div class="ph"><h3>Incidencias por flota</h3><span>${flota.n ? "según Reporte de Conductores" : "carga la flota con «Importar flota»"}</span></div><div class="hb">${barras(cuenta(flotaDe))}</div></div>
   </div>`;
 }
@@ -381,7 +395,7 @@ function renderCasos() {
 function editor(r) {
   const areas = (cfg.areas||DEF_AREAS).map(a => a.area);
   return `<tr class="ed"><td colspan="9"><div class="edgrid">
-    <div class="w4"><label class="note">Comentario del pasajero · ${esc(pasTxt(r))}${secDe(r) ? " · Sección SKY " + esc(secDe(r)) : ""} · ${esc(r.tipoReg)}</label><div class="quote">${esc(r.coment) || "<i>Sin comentario</i>"}</div></div>
+    <div class="w4"><label class="note">Comentario del pasajero · ${esc(pasTxt(r))}${secDe(r) ? " · " + C().secLbl + " " + esc(secDe(r)) : ""} · ${esc(r.tipoReg)}</label><div class="quote">${esc(r.coment) || "<i>Sin comentario</i>"}</div></div>
     <div class="f"><label for="e_tipo">Tipo de incidencia</label><select id="e_tipo">${opts([...K.prio,"Sin detalle"], r.tipoInc)}</select></div>
     <div class="f w2"><label for="e_caso">Caso (resumen de la queja)</label><input id="e_caso" type="text" value="${esc(r.caso)}" placeholder="Ej.: unidad no cuenta con aire acondicionado"></div>
     <div class="f w4"><label for="e_subt">Subtipos relacionados</label><input id="e_subt" type="text" value="${esc(r.subt)}"></div>
@@ -422,7 +436,7 @@ ${JSON.stringify(lote.map(r => ({id:r.id, estrellas:r.est, tipo:r.tipoInc, comen
         const r = lote.find(x => x.id === String(o.id)); if (!r || !o.caso) continue;
         const subs = (Array.isArray(o.subtipos) ? o.subtipos : []).map(String).filter(x => SUBS.includes(x));
         const g = {...(gest[r.id]||{}), caso:String(o.caso).slice(0,120), ...(subs.length ? {subt:subs.join("; ")} : {})};
-        if (await escribir("gestion/"+r.id, g)) hechos++;
+        if (await escribir(C().gest+"/"+r.id, g)) hechos++;
       }
     }
     iaMsg = `Listo: ${hechos} caso(s) resumidos. Puedes corregir cualquiera abriendo el caso.`;
@@ -437,15 +451,34 @@ async function guardarCaso(id) {
     resp:$("#e_resp").value.trim(), plan:$("#e_plan").value.trim(), fini:$("#e_fini").value, estado:$("#e_estado").value,
     ffin:$("#e_ffin").value, cdir:$("#e_cdir").value.trim(), fcont:$("#e_fcont").value, fcierre:$("#e_fcierre").value};
   if (g.estado === "Finalizado" && !g.ffin) g.ffin = today();
-  if (await escribir("gestion/"+id, g)) { open = null; toast("Caso guardado"); }
+  if (await escribir(C().gest+"/"+id, g)) { open = null; toast("Caso guardado"); }
 }
 // ---------- Flota (Reporte de Conductores) ----------
 let flota = {f:[], m:{}, fecha:"", n:0, archivo:""};
 const movKey = v => { const t = String(v ?? "").trim(); return /^\d+$/.test(t) ? String(+t) : t.toUpperCase(); };
-let colab = {m:{}, n:0, fecha:""};   // colaboradores SKY (Llegando): dni -> [nombre, code, sección, comuna]
+let colab = {m:{}, n:0, fecha:""};   // colaboradores de la aerolínea (Llegando): dni -> [nombre, code, sección, comuna]
 const colDe = r => colab.m[String(r.dni || "").trim()] || null;
-const pasNom = r => { const c = colDe(r); return c ? c[0] : ""; };
-const secDe = r => { const c = colDe(r); return c ? c[2] : ""; };
+const pasNom = r => r.nombre || (colDe(r) || [])[0] || "";
+const secDe = r => r.mundo || r.dep || (colDe(r) || [])[2] || "";
+function aplicarCliente() { const S = STORE[CLI]; dias = S.dias; gest = S.gest; cfg = {...CFG0, ...S.cfg}; colab = S.colab; conectado = !!(S.listo.d && S.listo.g); }
+function cambiarCliente(k) {
+  if (!CLIENTES[k] || k === CLI) return;
+  CLI = k; try { localStorage.setItem("gestor_cli", k); } catch {}
+  open = null; dOpen = null; imp = null; pending = null; F.mes = null; page = 0; R0 = ""; R1 = ""; aplicarCliente(); render();
+}
+// escucha la base de las dos aerolíneas (y la flota, que es de Directo y se comparte)
+function escuchar(db, onErr) {
+  const u = [];
+  for (const c of Object.values(CLIENTES)) {
+    const S = STORE[c.k], sync = () => { if (c.k === CLI) { aplicarCliente(); render(); } };
+    u.push(db.collection(c.dias).onSnapshot(s => { S.dias = {}; s.docs.forEach(d => S.dias[d.id] = d.data()); if (!s.metadata.fromCache) S.listo.d = true; sync(); }, c.k === "sky" ? onErr : () => {}));
+    u.push(db.collection(c.gest).onSnapshot(s => { S.gest = {}; s.docs.forEach(d => S.gest[d.id] = d.data()); if (!s.metadata.fromCache) S.listo.g = true; sync(); }, () => {}));
+    u.push(db.doc(c.cfg).onSnapshot(s => { S.cfg = s.exists ? s.data() : {}; sync(); }, () => {}));
+    u.push(db.doc(c.colab).onSnapshot(s => { S.colab = s.exists ? {m:{}, n:0, fecha:"", ...s.data()} : {m:{}, n:0, fecha:""}; sync(); }, () => {}));
+  }
+  u.push(db.doc("flota/main").onSnapshot(s => { if (s.exists) { flota = {f:[], m:{}, ...s.data()}; $("#flbtn").title = `Flota cargada al ${fdate(flota.fecha)} (${flota.n} móviles). Sube un nuevo Reporte de Conductores para actualizarla.`; render(); } }, () => {}));
+  return u;
+}
 const pasTxt = r => { const n = pasNom(r); return n ? `${n} (${r.dni})` : String(r.dni || ""); };
 const flotaDe = r => { const i = flota.m[movKey(r.unidad)]; return i === undefined ? "" : flota.f[i]; };
 async function leerFlota(file) {
@@ -491,15 +524,15 @@ function grupos(estado) {
 function cuerpo(L) {
   const a = areaCfg(L[0].area) || {};
   const th = 'style="background:#0a50e6;color:#fff;padding:6px;border:1px solid #999;font-size:12px;text-align:left"', td = 'style="padding:6px;border:1px solid #999;font-size:12px;vertical-align:top"';
-  return `<div style="font-family:Arial;font-size:13px"><p>Estimado(s) ${esc(a.resp||"")}:</p><p>Les compartimos la siguiente incidencia reportada por pasajeros de SKY en la evaluación del servicio. Agradeceremos nos indiquen el <b>plan de acción / acciones correctivas</b> respondiendo este correo <b>sin modificar el asunto</b>.</p>
+  return `<div style="font-family:Arial;font-size:13px"><p>Estimado(s) ${esc(a.resp||"")}:</p><p>Les compartimos la siguiente incidencia reportada por pasajeros de ${C().nom} en la evaluación del servicio. Agradeceremos nos indiquen el <b>plan de acción / acciones correctivas</b> respondiendo este correo <b>sin modificar el asunto</b>.</p>
   <table style="border-collapse:collapse"><tr>${["Fecha","Ruta","Unidad","Conductor","Pasajero (DNI)","Estrellas","Tipo de incidencia","Caso","Comentario del pasajero"].map(h=>`<th ${th}>${h}</th>`).join("")}</tr>
   ${L.map(r => `<tr>${[fdate(r.fecha),r.ruta,r.unidad,r.cond,pasTxt(r),r.est,r.tipoInc,r.caso||r.subt,r.coment].map(v=>`<td ${td}>${esc(v)}</td>`).join("")}</tr>`).join("")}</table>
   <p>Quedamos atentos.</p><p>Saludos cordiales,</p><br></div>`;
 }
-const asunto = L => `Incidencia SKY - Ruta ${L[0].ruta} - ${L[0].tipoInc} [SKY ${L[0].ruta}-${areaCfg(L[0].area)?.codigo||"CC"}]`;
+const asunto = L => `Incidencia ${C().nom} - Ruta ${L[0].ruta} - ${L[0].tipoInc} [${C().nom} ${L[0].ruta}-${areaCfg(L[0].area)?.codigo||"CC"}]`;
 function textoPlano(L) {
   const a = areaCfg(L[0].area) || {};
-  return `Estimado(s) ${a.resp||""}:\n\nLes compartimos la siguiente incidencia reportada por pasajeros de SKY en la evaluación del servicio. Agradeceremos nos indiquen el plan de acción / acciones correctivas respondiendo este correo sin modificar el asunto.\n\n`
+  return `Estimado(s) ${a.resp||""}:\n\nLes compartimos la siguiente incidencia reportada por pasajeros de ${C().nom} en la evaluación del servicio. Agradeceremos nos indiquen el plan de acción / acciones correctivas respondiendo este correo sin modificar el asunto.\n\n`
     + L.map(r => `Fecha: ${fdate(r.fecha)} | Ruta: ${r.ruta} | Unidad: ${r.unidad} | Conductor: ${r.cond} | Pasajero: ${pasTxt(r)} | Estrellas: ${r.est} | ${r.tipoInc} (${r.subt})\nComentario: ${r.coment}`).join("\n\n")
     + `\n\nQuedamos atentos.\n\nSaludos cordiales,\n`;
 }
@@ -530,7 +563,7 @@ async function copiar(html, text) {
   } catch { toast("No se pudo copiar automáticamente: selecciona el texto y usa Ctrl + C"); }
 }
 async function marcarGrupo(L, data) {
-  for (const r of L) { if (!(await escribir("gestion/"+r.id, {...(gest[r.id]||{}), area:r.area, resp:r.resp, tipoInc:r.tipoInc, subt:r.subt, ...data}))) return false; }
+  for (const r of L) { if (!(await escribir(C().gest+"/"+r.id, {...(gest[r.id]||{}), area:r.area, resp:r.resp, tipoInc:r.tipoInc, subt:r.subt, ...data}))) return false; }
   return true;
 }
 
@@ -582,7 +615,7 @@ async function descargarXlsx(nombre, headers, data, hoja, estilo) {
 }
 function repXlsx() {
   const L = repRows();
-  descargarXlsx(`Reporte_Incidencias_SKY_${R0}_${R1}.xlsx`, REP_H,
+  descargarXlsx(`Reporte_Incidencias_${C().nom}_${R0}_${R1}.xlsx`, REP_H,
     L.map(r => [xser(r.fecha), r.ruta, r.unidad, r.cond, pasTxt(r), r.est, r.coment, r.tipoInc, r.caso || r.subt, r.area, r.plan, xser(r.fini), estCli(r.estado), xser(r.ffin), r.cdir]), "Reporte", {split:7, rowH:32.4, bold:["Tipo de incidencia"], center:["Unidad","Calificación (★)","Fecha de inicio","Estado","Fecha de cierre"],
       widths:{"Fecha":11.8,"Ruta":11,"Unidad":8.4,"Conductor":18.8,"Pasajero (DNI)":26,"Calificación (★)":10.9,"Comentario del pasajero":50.8,"Tipo de incidencia":17.9,"Caso":34.8,"Área responsable":20.7,"Plan de acción":27.8,"Fecha de inicio":14.2,"Estado":11.8,"Fecha de cierre":12.8,"Comentario de Directo":50.8}});
 }
@@ -631,16 +664,16 @@ const areaBD = a => /^Supply/.test(a) ? "Supply" : /The Optimal/.test(a) ? "The 
 function bdqXlsx() {
   const L = rows.filter(r => gestionables(r) && inMes(r));
   if (!L.length) { toast("No hay casos a gestionar en este periodo"); return; }
-  descargarXlsx(`BD_Incidencias_SKY${F.mes ? "_"+rango().join("_al_") : ""}.xlsx`, BDQ_H, L.map(r => { const [tipo, causa] = tipologia(r); return [
-    "Jorge", xser(r.fecha), r.tipoReg === LI ? "Calificación 1-3 estrellas" : "OMW", "", xser(r.fecha), "Sky", "", "Routing", "Reserva",
-    r.ruta, "Aerolínea", pasNom(r) || r.dni, "Sky Airlines", flotaDe(r), r.unidad, r.cond, r.coment, "", areaBD(r.area), tipo, "", tipo ? "Inconformidad con el svc realizado" : "",
+  descargarXlsx(`BD_Incidencias_${C().nom}${F.mes ? "_"+rango().join("_al_") : ""}.xlsx`, BDQ_H, L.map(r => { const [tipo, causa] = tipologia(r); return [
+    "Jorge", xser(r.fecha), r.tipoReg === LI ? "Calificación 1-3 estrellas" : "OMW", "", xser(r.fecha), C().un, "", "Routing", "Reserva",
+    r.ruta, "Aerolínea", pasNom(r) || r.dni, C().emp, flotaDe(r), r.unidad, r.cond, r.coment, "", areaBD(r.area), tipo, "", tipo ? "Inconformidad con el svc realizado" : "",
     r.caso || r.subt, causa, r.cdir, r.plan, "", xser(r.fcont), xser(r.fcierre), "", "", "", "", ""]; }), "Data",
     {hdrFill:"002060", hdrBold:false, font:"Calibri", sz:11, allCenter:true, noBorder:true, noWrap:true, hdrH:45.6,
      widths:{"Atendido por:":18.8,"Flota":11.8,"N° Móvil":18.8,"Área responsable":36.8,"Tipo de Incidencia":18.8,"Caso":34.8,"Causa":38,"Acción correctiva Conductor / Operación":45.3,"Acción correctiva de cara al Cliente":18.8,"Estatus":11.8,"Días de respuesta":18.8,"Mes":11.8,"Columna1":18.8}});
 }
 function bbddXlsx() {
   const L = rows.filter(inMes);
-  descargarXlsx(`BBDD_Incidencias_SKY${F.mes ? "_"+rango().join("_al_") : ""}.xlsx`, COLS,
+  descargarXlsx(`BBDD_Incidencias_${C().nom}${F.mes ? "_"+rango().join("_al_") : ""}.xlsx`, COLS,
     L.map(r => [xser(r.fecha), r.ruta, r.unidad, r.cond, r.dni, r.est, r.tipoReg, r.coment, r.tipoInc, r.subt, r.caso, r.area, r.resp, r.plan, xser(r.fini), r.estado, xser(r.ffin), r.cdir]), "BBDD", {split:8});
 }
 
@@ -656,29 +689,30 @@ function renderConfig() {
 </div>
   <p class="note">Los correos terminan en "Saludos cordiales," para que Outlook agregue la firma de cada ejecutivo.</p>
   <div class="row2"><button class="btn pri" data-act="cfg-save">Guardar configuración</button></div>
-  <h2 style="margin-top:24px">Colaboradores SKY</h2><p class="note">${colab.n ? `${colab.n} colaboradores cargados desde Llegando el ${fdate(colab.fecha)} (nombre, código y sección). Se usan para mostrar el nombre del pasajero en casos, reportes, BD de Calidad y dashboard.` : "Aún no se cargó la lista de colaboradores de Llegando."}</p>
+  <h2 style="margin-top:24px">Colaboradores ${C().nom}</h2><p class="note">${CLI === "latam" ? "Para LATAM el nombre del pasajero (user_full_name), su BP y su área (dep_name / Mundo) vienen en la misma descarga de Llegando: no hace falta cargar otra lista." : colab.n ? `${colab.n} colaboradores cargados desde Llegando el ${fdate(colab.fecha)} (nombre, código y sección). Se usan para mostrar el nombre del pasajero en casos, reportes, BD de Calidad y dashboard.` : "Aún no se cargó la lista de colaboradores de Llegando."}</p>
   <h2 style="margin-top:24px">Respaldo de datos</h2><p class="note">Descarga toda la base (evaluaciones, gestión de casos, flota y configuración) en un archivo JSON, o restaura un respaldo. Sirve para pasar los datos del gestor de Claude a la versión de GitHub, o al revés. Restaurar no borra nada: agrega o reemplaza los registros del archivo.</p>
   <div class="row2" style="justify-content:flex-start"><button class="btn" data-act="bk-exp">Exportar respaldo (JSON)</button><label class="btn" for="bfile">Restaurar respaldo</label><input id="bfile" type="file" accept=".json" hidden></div>`;
 }
 async function exportarRespaldo() {
-  const data = {version:1, exportado:new Date().toISOString(), dias, gestion:gest, flota, colab, config:cfg};
+  const data = {version:1, cliente:CLI, exportado:new Date().toISOString(), dias, gestion:gest, flota, colab, config:cfg};
   if (!dl) { toast("La descarga no está disponible en esta vista"); return; }
-  try { await dl.save({filename:`respaldo_incidencias_sky_${today()}.json`, data:new Blob([JSON.stringify(data)], {type:"application/json"})}); toast("Respaldo descargado"); }
+  try { await dl.save({filename:`respaldo_incidencias_${CLI}_${today()}.json`, data:new Blob([JSON.stringify(data)], {type:"application/json"})}); toast("Respaldo descargado"); }
   catch (e) { toast("No se pudo descargar: " + (e.message||e.code)); }
 }
 async function restaurarRespaldo(file) {
   let d; try { d = JSON.parse(await file.text()); } catch { toast("El archivo no es un respaldo válido"); return; }
   if (!d || !d.dias || !d.gestion) { toast("El archivo no es un respaldo del gestor"); return; }
-  const docs = [...Object.entries(d.dias).map(([k,v]) => ["dias/"+k, v]), ...Object.entries(d.gestion).map(([k,v]) => ["gestion/"+k, v])];
+  const K = CLIENTES[d.cliente] || CLIENTES.sky;
+  const docs = [...Object.entries(d.dias).map(([k,v]) => [K.dias+"/"+k, v]), ...Object.entries(d.gestion).map(([k,v]) => [K.gest+"/"+k, v])];
   if (d.flota && d.flota.n) docs.push(["flota/main", d.flota]);
-  if (d.colab && d.colab.n) docs.push(["colab/main", d.colab]);
-  if (d.config && Object.keys(d.config).length) docs.push(["config/main", d.config]);
+  if (d.colab && d.colab.n) docs.push([K.colab, d.colab]);
+  if (d.config && Object.keys(d.config).length) docs.push([K.cfg, d.config]);
   let n = 0; for (const [path, v] of docs) { $("#dbst").textContent = `restaurando ${++n} de ${docs.length}…`; if (!(await escribir(path, v))) return; }
-  toast(`Respaldo restaurado: ${Object.keys(d.dias).length} días y ${Object.keys(d.gestion).length} casos`);
+  toast(`Respaldo de ${K.nom} restaurado: ${Object.keys(d.dias).length} días y ${Object.keys(d.gestion).length} casos`);
 }
 async function guardarConfig() {
   const A = (cfg.areas || DEF_AREAS).map((a,i) => ({area:a.area, codigo:$("#c_cod"+i).value.trim(), resp:$("#c_resp"+i).value.trim(), para:$("#c_para"+i).value.trim(), cc:$("#c_cc"+i).value.trim()}));
-  if (await escribir("config/main", {areas:A, clientePara:$("#c_cp").value.trim(), clienteCc:$("#c_cc").value.trim(), firma:cfg.firma||""})) toast("Configuración guardada");
+  if (await escribir(C().cfg, {areas:A, clientePara:$("#c_cp").value.trim(), clienteCc:$("#c_cc").value.trim(), firma:cfg.firma||""})) toast("Configuración guardada");
 }
 
 // ---------- Importar descarga de Llegando ----------
@@ -697,21 +731,24 @@ function parseLlegando(aoa) {
   if (h < 0) throw new Error("No encontré los encabezados (Ruta / stars) en el archivo.");
   const H = aoa[h].map(c => norm(txt(c))); const col = f => H.findIndex(f);
   const cD = col(x => x.startsWith("dia") || x.startsWith("fecha")), cR = col(x => x.startsWith("ruta")), cP = col(x => x.startsWith("dispositivo")),
-        cN = col(x => x === "nid"), cC = col(x => x.startsWith("comentario")), cS = col(x => x === "stars");
+        cN = col(x => x === "nid" || x === "bp"), cC = col(x => x.startsWith("comentario")), cS = col(x => x === "stars"),
+        cU = col(x => x === "user_full_name" || x === "nombre"), cDp = col(x => x === "dep_name"), cMu = col(x => x === "mundo");
   const out = []; let cur = null, dia = "", ruta = "", disp = "", stars = -1;
   const push = () => { if (!cur || cur.est < 1) return;
     const m = /^(\d+)_(.*)$/.exec(cur.disp); const unidad = m ? +m[1] : ""; const cond = titulo((m ? m[2] : cur.disp).replace(/_/g," ").trim());
-    out.push({fecha:parseFecha(cur.dia), ruta:cur.ruta, unidad, cond, dni:cur.nid, est:cur.est, texto:cur.tx.join(" | "), etiq:cur.et}); };
+    const e = {fecha:parseFecha(cur.dia), ruta:cur.ruta, unidad, cond, dni:cur.nid, est:cur.est, texto:cur.tx.join(" | "), etiq:cur.et};
+    if (cur.nom) e.nombre = cur.nom; if (cur.dep) e.dep = cur.dep; if (cur.mu) e.mundo = cur.mu;
+    out.push(e); };
   for (let r = h+1; r < aoa.length; r++) {
     const row = aoa[r] || []; const g = c => c >= 0 ? row[c] : null;
-    const vD = g(cD), vR = txt(g(cR)), vP = txt(g(cP)), vN = txt(g(cN)), vC = txt(g(cC)), vS = txt(g(cS));
+    const vD = g(cD), vR = txt(g(cR)), vP = txt(g(cP)), vN = txt(g(cN)), vC = txt(g(cC)), vS = txt(g(cS)), vU = txt(g(cU)), vDp = txt(g(cDp)), vMu = txt(g(cMu));
     if (!(txt(vD) || vR || vP || vN || vC || vS)) continue;
-    const st = /^\d+$/.test(vS) ? +vS : stars;
+    const st = /^\d+$/.test(vS) ? +vS : ((vR || vN) ? 0 : stars);   // fila nueva sin estrellas = servicio sin calificar
     if (txt(vD)) dia = vD;
     if (vR || vN || st !== stars || !cur) {
       push();
       if (vR) { ruta = vR; disp = vP; } else if (vP) disp = vP;
-      stars = st; cur = {dia, ruta, disp, nid:vN, est:st, et:[], tx:[]};
+      stars = st; cur = {dia, ruta, disp, nid:vN, est:st, et:[], tx:[], nom:titulo(vU), dep:vDp, mu:vMu};
     }
     if (vC && !((vC.length <= 2 && /[^A-Za-z]/.test(vC)) || norm(vC) === "n/a")) {
       const L = (vC.startsWith("[") || POS.has(norm(vC))) ? cur.et : cur.tx; if (!L.includes(vC)) L.push(vC);
@@ -760,7 +797,7 @@ async function confirmarImport() {
     i++; $("#dbst").textContent = `guardando día ${i} de ${fechas.length}…`;
     const prev = (dias[f]?.evals) || [];
     const nuevos = por[f].map(({fecha, ...e}) => e);
-    if (!(await escribir("dias/"+f, {fecha:f, evals:[...prev, ...nuevos]}))) return;
+    if (!(await escribir(C().dias+"/"+f, {fecha:f, evals:[...prev, ...nuevos]}))) return;
   }
   toast(`${imp.nuevas.length} evaluaciones guardadas`); imp = null; render();
 }
@@ -809,7 +846,7 @@ document.addEventListener("click", async e => {
     else if (a === "cli-cont" || a === "cli-cierre") {
       b.disabled = true; const f = $("#cfecha").value || today(); const L = repRows();
       const sel = a === "cli-cont" ? L.filter(r => !r.fcont) : L.filter(r => r.estado === "Finalizado" && !r.fcierre);
-      let n = 0; for (const r of sel) { if (await escribir("gestion/"+r.id, {...(gest[r.id]||{}), area:r.area, resp:r.resp, tipoInc:r.tipoInc, subt:r.subt, [a === "cli-cont" ? "fcont" : "fcierre"]: f})) n++; else break; }
+      let n = 0; for (const r of sel) { if (await escribir(C().gest+"/"+r.id, {...(gest[r.id]||{}), area:r.area, resp:r.resp, tipoInc:r.tipoInc, subt:r.subt, [a === "cli-cont" ? "fcont" : "fcierre"]: f})) n++; else break; }
       toast(`${n} caso(s) con ${a === "cli-cont" ? "1er contacto" : "cierre"} del ${fdate(f)}`); }
     else if (a === "rep-xlsx") repXlsx();
     else if (a === "rep-mail") repMail();
@@ -820,6 +857,7 @@ document.addEventListener("click", async e => {
     else if (a === "bk-exp") exportarRespaldo();
     return;
   }
+  const cb = e.target.closest("[data-cli]"); if (cb) { cambiarCliente(cb.dataset.cli); return; }
   const da = e.target.closest("[data-dall]"); if (da) { dAll[da.dataset.dall] = !dAll[da.dataset.dall]; render(); return; }
   const dr = e.target.closest("tr[data-dash]"); if (dr) { dOpen = dOpen === dr.dataset.dash ? null : dr.dataset.dash; render(); return; }
   const tr = e.target.closest("tr.row"); if (tr) { const foco = !!e.target.closest(".plan"); open = (open === tr.dataset.id && !foco) ? null : tr.dataset.id; render(); if (foco && open) { const t = $("#e_plan"); if (t) { t.focus(); t.scrollIntoView({block:"center"}); } } }
@@ -837,7 +875,7 @@ document.addEventListener("click", async e => {
   const auth = firebase.auth();
   let unsub = [];
   auth.onAuthStateChanged(user => {
-    unsub.forEach(f => f()); unsub = []; db = null; conectado = false; $("#usr").innerHTML = "";
+    unsub.forEach(f => f()); unsub = []; db = null; conectado = false; Object.values(STORE).forEach(S => { S.dias = {}; S.gest = {}; S.cfg = {}; S.colab = {m:{}, n:0, fecha:""}; S.listo = {}; }); $("#usr").innerHTML = "";
     if (!user) {
       $("#dbst").textContent = "inicia sesión para ver los datos";
       $("#main").innerHTML = `<div class="empty"><p>Ingresa con tu cuenta de Google autorizada para ver y gestionar las incidencias.</p><button class="btn pri" id="login">Ingresar con Google</button></div>`;
@@ -848,13 +886,8 @@ document.addEventListener("click", async e => {
     $("#dbst").textContent = "conectando…";
     const sinAcceso = err => { $("#dbst").textContent = err.code === "permission-denied" ? "tu cuenta no tiene acceso: pide que la agreguen a la lista autorizada" : "error de base de datos: " + err.code;
       $("#main").innerHTML = `<div class="empty">La cuenta ${esc(user.email)} no está autorizada para ver estos datos.</div>`; };
-    let listo = {d:false, g:false};
-    const ok = () => { if (listo.d && listo.g) conectado = true; render(); };
-    unsub.push(db.collection("dias").onSnapshot(s => { dias = {}; s.docs.forEach(d => dias[d.id] = d.data()); if (!s.metadata.fromCache) listo.d = true; ok(); }, sinAcceso));
-    unsub.push(db.collection("gestion").onSnapshot(s => { gest = {}; s.docs.forEach(d => gest[d.id] = d.data()); if (!s.metadata.fromCache) listo.g = true; ok(); }, () => {}));
-    unsub.push(db.doc("flota/main").onSnapshot(s => { if (s.exists) { flota = {f:[], m:{}, ...s.data()}; $("#flbtn").title = `Flota cargada al ${fdate(flota.fecha)} (${flota.n} móviles).`; render(); } }, () => {}));
-    unsub.push(db.doc("colab/main").onSnapshot(s => { if (s.exists) { colab = {m:{}, ...s.data()}; render(); } }, () => {}));
-    unsub.push(db.doc("config/main").onSnapshot(s => { if (s.exists) cfg = {...cfg, ...s.data()}; render(); }, () => {}));
+    aplicarCliente(); render();
+    unsub.push(...escuchar(db, sinAcceso));
   });
   document.addEventListener("click", e => { if (e.target.id === "logout") { e.preventDefault(); auth.signOut(); } });
 })();
