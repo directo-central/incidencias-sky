@@ -398,6 +398,34 @@ function datosDash() {
   const MT = M.filter(m => m.n >= MIN_TOP).sort((x, y) => y.prom - x.prom || y.pct45 - x.pct45 || y.n - x.n);
   return {a, b, W, I, S, CO, P, fat, MB, MT, MIN_TOP};
 }
+// gráfica: % de evaluaciones 1-3★ y 4-5★ por día o por semana (100% apilado)
+function graficaCalif(W, a, b) {
+  const E = W.filter(r => !r.extra); if (!E.length) return "";
+  const d0 = a || E.reduce((m, r) => r.fecha < m ? r.fecha : m, "9999"), dias = Math.round((toDate(b) - toDate(d0)) / 864e5) + 1;
+  const porDia = dias <= 31, key = r => porDia ? r.fecha : lunes(r.fecha);
+  const B = new Map(); E.forEach(r => { const k = key(r); const x = B.get(k) || {n:0, low:0}; x.n++; if (r.est <= 3) x.low++; B.set(k, x); });
+  const K = [...B.keys()].sort(), tot = E.length, low = E.filter(r => r.est <= 3).length;
+  const pL = low * 100 / tot, pH = 100 - pL, f = v => v.toFixed(1).replace(".", ",") + "%";
+  const W0 = 1100, H0 = 230, pad = {l:44, r:12, t:12, b:40}, iw = W0 - pad.l - pad.r, ih = H0 - pad.t - pad.b;
+  const bw = iw / K.length, cw = Math.max(6, Math.min(46, bw * 0.7));
+  const lab = k => porDia ? `${+k.slice(8)}/${+k.slice(5,7)}` : `S${semNum(k)}`;
+  const every = Math.ceil(K.length / 16);
+  const cols = K.map((k, i) => { const x = B.get(k), ph = (x.n - x.low) / x.n, pl = x.low / x.n, cx = pad.l + i * bw + (bw - cw) / 2;
+    const hH = ph * ih, hL = pl * ih;
+    return `<g><title>${porDia ? fdate(k) : "Semana " + semNum(k) + " (desde " + fdate(k) + ")"}: ${x.n} evaluaciones · 4-5★ ${f(ph*100)} · 1-3★ ${f(pl*100)} (${x.low})</title>
+      <rect x="${cx}" y="${pad.t}" width="${cw}" height="${hL}" fill="var(--red)" rx="2"></rect>
+      <rect x="${cx}" y="${pad.t + hL}" width="${cw}" height="${hH}" fill="var(--lime)" rx="2"></rect>
+      ${hL >= 14 && cw >= 26 ? `<text x="${cx + cw/2}" y="${pad.t + hL/2 + 4}" text-anchor="middle" font-size="10" fill="#fff" font-weight="700">${Math.round(pl*100)}%</text>` : ""}
+      ${hH >= 14 && cw >= 26 ? `<text x="${cx + cw/2}" y="${pad.t + hL + Math.min(hH/2, 18) + 4}" text-anchor="middle" font-size="10" fill="#fff" font-weight="700">${Math.round(ph*100)}%</text>` : ""}
+      ${i % every === 0 ? `<text x="${cx + cw/2}" y="${H0 - pad.b + 16}" text-anchor="middle" font-size="11" fill="var(--mut)">${lab(k)}</text>` : ""}</g>`; }).join("");
+  const grid = [0, 25, 50, 75, 100].map(v => { const y = pad.t + ih - v / 100 * ih; return `<line x1="${pad.l}" x2="${W0 - pad.r}" y1="${y}" y2="${y}" stroke="var(--line)"></line><text x="${pad.l - 6}" y="${y + 4}" text-anchor="end" font-size="10" fill="var(--mut)">${v}%</text>`; }).join("");
+  return `<div class="panel" style="margin-bottom:14px"><div class="ph"><h3>Calificaciones de los pasajeros: % 1-3★ y % 4-5★</h3><span>${porDia ? "por día" : "por semana"} · ${tot.toLocaleString("es-PE")} evaluaciones</span></div>
+    <div style="display:flex;gap:28px;flex-wrap:wrap;padding:12px 16px 0;align-items:baseline">
+      <div><span style="font-size:28px;font-weight:800;color:var(--lime)">${f(pH)}</span> <span style="font-size:13px">4-5★ · ${(tot - low).toLocaleString("es-PE")} evaluaciones</span></div>
+      <div><span style="font-size:28px;font-weight:800;color:var(--red)">${f(pL)}</span> <span style="font-size:13px">1-3★ · ${low.toLocaleString("es-PE")} evaluaciones</span></div>
+      <div style="margin-left:auto;font-size:12px;color:var(--mut)"><span style="display:inline-block;width:10px;height:10px;background:var(--lime);border-radius:2px"></span> 4-5★ &nbsp; <span style="display:inline-block;width:10px;height:10px;background:var(--red);border-radius:2px"></span> 1-3★ · pasa el mouse por cada barra para ver el detalle</div></div>
+    <div style="padding:6px 8px 10px"><svg viewBox="0 0 ${W0} ${H0}" width="100%" role="img" aria-label="Porcentaje de calificaciones 1-3 y 4-5 estrellas">${grid}${cols}</svg></div></div>`;
+}
 function renderDash() {
   const {a, b, W, I, S, CO, P, fat, MB, MT, MIN_TOP} = datosDash();
   const tipos = tiposDe, abiertos = abiertosDe;
@@ -427,6 +455,7 @@ function renderDash() {
   ${P.length ? `<div class="scroll"><table><thead><tr><th>Alerta</th><th>Pasajero</th><th>Conductores</th><th>Rutas</th><th>Incidencias</th><th>Tipos de incidencia</th><th>Última</th><th>Sin finalizar</th><th></th></tr></thead><tbody>
   ${P.slice(0, dAll.p ? 1e9 : 10).map(c => { const cs = [...new Set(c.map(r => r.cond).filter(Boolean))]; const mismo = cs.length === 1 && c.length > 1;
     return fila("p:" + c[0].dni, c, `<td><b>${esc(pasNom(c[0]) || c[0].dni)}</b><br><small style="color:var(--mut)">${CLI === "latam" ? "BP" : "DNI"} ${esc(c[0].dni)}${secDe(c[0]) ? " · " + esc(secDe(c[0])) : ""}</small></td><td>${esc(cs.join(", "))}${mismo ? ` <span class="tg" style="color:var(--red)">mismo conductor</span>` : ""}</td><td class="num">${new Set(c.map(r => r.ruta)).size}</td>`); }).join("")}</tbody></table></div>${mas("p", P.length)}` : `<div class="empty">Ningún pasajero con más de una incidencia en esta ventana.</div>`}</div>
+  ${graficaCalif(W, a, b)}
   <div class="dgrid">
     <div class="panel"><div class="ph"><h3>Móviles con calificaciones bajas</h3><span>${MB.length} móvil(es) con 1-3★ · top 10</span></div>
       ${tablaMov(MB, [["Calif. 1-3★", m => `<b style="color:var(--red)">${m.bajas}</b>`], ["Evaluaciones", m => m.n], ["Promedio", m => f1(m.prom) + "★"]])}</div>
