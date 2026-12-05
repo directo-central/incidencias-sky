@@ -390,8 +390,8 @@ function datosDash() {
   // indicadores por móvil (evaluaciones, no incidencias)
   const mv = new Map();
   for (const r of W) { if (r.extra || r.unidad === "" || r.unidad == null) continue; const k = String(r.unidad);
-    if (!mv.has(k)) mv.set(k, {unidad:k, conds:new Set(), n:0, sum:0, bajas:0, altas:0});
-    const m = mv.get(k); m.n++; m.sum += r.est; if (r.est <= 3) m.bajas++; else m.altas++; if (r.cond) m.conds.add(r.cond); }
+    if (!mv.has(k)) mv.set(k, {unidad:k, conds:new Set(), n:0, sum:0, bajas:0, altas:0, s:[0,0,0,0,0,0]});
+    const m = mv.get(k); m.n++; m.sum += r.est; m.s[r.est] = (m.s[r.est] || 0) + 1; if (r.est <= 3) m.bajas++; else m.altas++; if (r.cond) m.conds.add(r.cond); }
   const M = [...mv.values()].map(m => ({...m, prom: m.sum / m.n, pct45: m.altas * 100 / m.n, cond:[...m.conds].join(", "), flota: flotaDe({unidad:m.unidad})}));
   const MIN_TOP = 5;   // mínimo de evaluaciones para entrar al top
   const MB = M.filter(m => m.bajas > 0).sort((x, y) => y.bajas - x.bajas || x.prom - y.prom || y.n - x.n);
@@ -700,7 +700,11 @@ async function alertasXlsx() {
   // Resumen
   const res = [["Aerolínea", C().nom], ["Periodo analizado", per], ["Evaluaciones", W.filter(r => !r.extra).length], ["Incidencias (1-3★ y 4-5★ con queja)", I.length], ["Incidencias sin finalizar", abiertosDe(I)],
     ["Conductores en alerta", CO.length], ["  · críticos", CO.filter(c => nivel(c).k === "c").length], ["Pasajeros con incidencias repetidas", P.length], ["Casos de fatiga y somnolencia", fat],
-    ["Criterio", "Reincidencia = 2 o más incidencias del área Supply (conductor y unidad) en el periodo; crítico = 3 o más o un caso de fatiga y somnolencia."]];
+    ["Criterio", "Reincidencia = 2 o más incidencias del área Supply (conductor y unidad) en el periodo; crítico = 3 o más o un caso de fatiga y somnolencia."],
+    ["", ""], ["Cómo se calcula (hojas de móviles)", "Cada columna 1★ a 5★ cuenta cuántos pasajeros dieron esa calificación al móvil."],
+    ["Evaluaciones", "Suma de las columnas 1★ a 5★"], ["Calificaciones 1-3★", "Suma de las columnas 1★ a 3★"], ["Calificaciones 4-5★", "Suma de las columnas 4★ y 5★"],
+    ["Suma de estrellas", "(1★ × 1) + (2★ × 2) + (3★ × 3) + (4★ × 4) + (5★ × 5)"], ["Promedio (★)", "Suma de estrellas ÷ Evaluaciones"], ["% 4-5★", "Calificaciones 4-5★ ÷ Evaluaciones"],
+    ["Top móviles", `Solo móviles con al menos ${MIN_TOP} evaluaciones; ordenados por promedio y luego por cantidad de evaluaciones.`]];
   const wsR = hojaXlsx(["Indicador", "Valor"], res, {...est, widths:{"Indicador":38, "Valor":70}});
   // Conductores
   const HC = ["Alerta","Conductor","Unidad","Flota","Incidencias","Tipos de incidencia","Última incidencia","Sin finalizar"];
@@ -716,11 +720,15 @@ async function alertasXlsx() {
               ...P.flatMap(c => c.map(r => [nivel(c).t, "Pasajero: " + (pasNom(c[0]) || c[0].dni), xser(r.fecha), r.ruta, r.unidad, r.cond, pasTxt(r), r.est, r.tipoInc, r.area, r.coment, r.plan, stLabel(r.estado)]))];
   const wsD = hojaXlsx(HD, dD, {...est, widths:{"Alerta":16, "Tipo de alerta":32, "Pasajero":30, "Comentario del pasajero":50, "Plan de acción":40}}); pintarAlerta(wsD, 0, dD.length);
   const r2 = v => Math.round(v * 100) / 100;
-  const HM = ["Móvil","Conductor","Flota","Evaluaciones","Calificaciones 1-3★","Calificaciones 4-5★","Promedio (★)","% 4-5★"];
-  const fm = m => [m.unidad, m.cond, m.flota, m.n, m.bajas, m.altas, r2(m.prom), Math.round(m.pct45) / 100];
-  const wsMB = hojaXlsx(HM, MB.map(fm), {...est, widths:{"Conductor":34, "Calificaciones 1-3★":14, "Calificaciones 4-5★":14}});
-  const wsMT = hojaXlsx(HM, MT.map(fm), {...est, widths:{"Conductor":34, "Calificaciones 1-3★":14, "Calificaciones 4-5★":14}});
-  [wsMB, wsMT].forEach((ws, j) => { const n = (j ? MT : MB).length; for (let r = 1; r <= n; r++) { const c = ws[XLSX.utils.encode_cell({r, c:7})]; if (c) c.z = "0%"; const pr = ws[XLSX.utils.encode_cell({r, c:6})]; if (pr) pr.z = "0.00"; } });
+  // hojas por móvil con fórmulas: se ve cómo sale el promedio
+  const HM = ["Móvil","Conductor","Flota","1★","2★","3★","4★","5★","Evaluaciones","Calificaciones 1-3★","Calificaciones 4-5★","Suma de estrellas","Promedio (★)","% 4-5★"];
+  const fm = m => [m.unidad, m.cond, m.flota, m.s[1]||0, m.s[2]||0, m.s[3]||0, m.s[4]||0, m.s[5]||0, m.n, m.bajas, m.altas, m.sum, r2(m.prom), m.altas / m.n];
+  const conFormulas = (ws, n) => { for (let i = 1; i <= n; i++) { const x = i + 1, set = (c, f, z) => { const ref = XLSX.utils.encode_cell({r:i, c}); ws[ref] = {...(ws[ref]||{}), f, ...(z ? {z} : {})}; };
+      set(8, `SUM(D${x}:H${x})`); set(9, `SUM(D${x}:F${x})`); set(10, `SUM(G${x}:H${x})`); set(11, `D${x}*1+E${x}*2+F${x}*3+G${x}*4+H${x}*5`);
+      set(12, `IFERROR(L${x}/I${x},0)`, "0.00"); set(13, `IFERROR(K${x}/I${x},0)`, "0%"); } return ws; };
+  const wM = {"Conductor":34, "1★":6, "2★":6, "3★":6, "4★":6, "5★":6, "Evaluaciones":12, "Calificaciones 1-3★":13, "Calificaciones 4-5★":13, "Suma de estrellas":12, "Promedio (★)":12, "% 4-5★":10};
+  const wsMB = conFormulas(hojaXlsx(HM, MB.map(fm), {...est, widths:wM}), MB.length);
+  const wsMT = conFormulas(hojaXlsx(HM, MT.map(fm), {...est, widths:wM}), MT.length);
   await guardarLibro(`Reporte_Alertas_${C().nom}_${a || "inicio"}_al_${b}.xlsx`, [[wsR, "Resumen"], [wsC, "Conductores en alerta"], [wsP, "Pasajeros repetidos"], [wsMB, "Móviles calif. bajas"], [wsMT, `Top móviles (mín ${MIN_TOP} eval.)`], [wsD, "Detalle de casos"]]);
 }
 function alertasMail() {
