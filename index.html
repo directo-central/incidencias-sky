@@ -392,11 +392,16 @@ function datosDash() {
   for (const r of W) { if (r.extra || r.unidad === "" || r.unidad == null) continue; const k = String(r.unidad);
     if (!mv.has(k)) mv.set(k, {unidad:k, conds:new Set(), n:0, sum:0, bajas:0, altas:0, s:[0,0,0,0,0,0]});
     const m = mv.get(k); m.n++; m.sum += r.est; m.s[r.est] = (m.s[r.est] || 0) + 1; if (r.est <= 3) m.bajas++; else m.altas++; if (r.cond) m.conds.add(r.cond); }
-  const M = [...mv.values()].map(m => ({...m, prom: m.sum / m.n, pct45: m.altas * 100 / m.n, cond:[...m.conds].join(", "), flota: flotaDe({unidad:m.unidad})}));
-  const MIN_TOP = 5;   // mínimo de evaluaciones para entrar al top
-  const MB = M.filter(m => m.bajas > 0).sort((x, y) => y.bajas - x.bajas || x.prom - y.prom || y.n - x.n);
-  const MT = M.filter(m => m.n >= MIN_TOP).sort((x, y) => y.prom - x.prom || y.pct45 - x.pct45 || y.n - x.n);
-  return {a, b, W, I, S, CO, P, fat, MB, MT, MIN_TOP};
+  const M0 = [...mv.values()];
+  // indicador ponderado (bayesiano) con m = P50 (mediana) de evaluaciones por móvil y C = promedio general de estrellas
+  const ns = M0.map(m => m.n).sort((x, y) => x - y), h = ns.length >> 1;
+  const P50 = ns.length ? (ns.length % 2 ? ns[h] : (ns[h-1] + ns[h]) / 2) : 0;
+  const totN = M0.reduce((t, m) => t + m.n, 0), CG = totN ? M0.reduce((t, m) => t + m.sum, 0) / totN : 0;
+  const M = M0.map(m => ({...m, prom: m.sum / m.n, pct45: m.altas * 100 / m.n, ind: (m.sum + P50 * CG) / (m.n + P50), cond:[...m.conds].join(", "), flota: flotaDe({unidad:m.unidad})}));
+  const MIN_TOP = Math.max(2, Math.ceil(P50));   // para el Top: al menos la mediana de evaluaciones
+  const MB = M.filter(m => m.bajas > 0).sort((x, y) => y.bajas - x.bajas || x.ind - y.ind || y.n - x.n);
+  const MT = M.filter(m => m.n >= MIN_TOP).sort((x, y) => y.ind - x.ind || y.n - x.n);
+  return {a, b, W, I, S, CO, P, fat, M, MB, MT, MIN_TOP, P50, CG};
 }
 // gráfica: satisfacción = % de evaluaciones con 4 o 5★ (3★ es neutra, no suma) por día o por semana
 function graficaCalif(W, a, b) {
@@ -425,7 +430,7 @@ function graficaCalif(W, a, b) {
     <div style="padding:6px 8px 10px"><svg viewBox="0 0 ${W0} ${H0}" width="100%" role="img" aria-label="Porcentaje de calificaciones 4 y 5 estrellas">${grid}${cols}</svg></div></div>`;
 }
 function renderDash() {
-  const {a, b, W, I, S, CO, P, fat, MB, MT, MIN_TOP} = datosDash();
+  const {a, b, W, I, S, CO, P, fat, MB, MT, MIN_TOP, P50, CG} = datosDash();
   const tipos = tiposDe, abiertos = abiertosDe;
   const f1 = v => v.toFixed(2).replace(".", ","), f0 = v => Math.round(v) + "%";
   const tablaMov = (L, cols) => L.length ? `<div class="scroll"><table><thead><tr><th>#</th><th>Móvil</th><th>Conductor</th><th>Flota</th>${cols.map(c => `<th>${c[0]}</th>`).join("")}</tr></thead><tbody>${L.slice(0, 10).map((m, i) => `<tr><td class="num">${i+1}</td><td class="num"><b>${esc(m.unidad)}</b></td><td>${esc(m.cond)}</td><td class="nw">${esc(m.flota)}</td>${cols.map(c => `<td class="num">${c[1](m)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>` : `<div class="empty" style="padding:16px">Sin datos en la ventana.</div>`;
@@ -456,9 +461,10 @@ function renderDash() {
   ${graficaCalif(W, a, b)}
   <div class="dgrid">
     <div class="panel"><div class="ph"><h3>Móviles con calificaciones bajas</h3><span>${MB.length} móvil(es) con 1-3★ · top 10</span></div>
-      ${tablaMov(MB, [["Calif. 1-3★", m => `<b style="color:var(--red)">${m.bajas}</b>`], ["Evaluaciones", m => m.n], ["Promedio", m => f1(m.prom) + "★"]])}</div>
-    <div class="panel"><div class="ph"><h3>Top móviles mejor calificados</h3><span>promedio · mínimo ${MIN_TOP} evaluaciones</span></div>
-      ${tablaMov(MT, [["Promedio", m => `<b style="color:var(--lime)">${f1(m.prom)}★</b>`], ["% 4-5★", m => f0(m.pct45)], ["Evaluaciones", m => m.n]])}</div>
+      ${tablaMov(MB, [["Calif. 1-3★", m => `<b style="color:var(--red)">${m.bajas}</b>`], ["Evaluaciones", m => m.n], ["Promedio", m => f1(m.prom) + "★"], ["Indicador P50", m => `<b>${f1(m.ind)}★</b>`]])}</div>
+    <div class="panel"><div class="ph"><h3>Top móviles mejor calificados</h3><span>indicador P50 · mínimo ${MIN_TOP} evaluaciones</span></div>
+      ${tablaMov(MT, [["Indicador P50", m => `<b style="color:var(--lime)">${f1(m.ind)}★</b>`], ["Promedio", m => f1(m.prom) + "★"], ["% 4-5★", m => f0(m.pct45)], ["Evaluaciones", m => m.n]])}
+      <div style="padding:8px 14px 12px;font-size:12px;color:var(--mut)">Indicador P50 = (suma de estrellas + m × C) ÷ (evaluaciones + m) · m = mediana de evaluaciones por móvil = <b>${String(P50).replace(".", ",")}</b> · C = promedio general = <b>${f1(CG)}★</b>. Evita que un móvil con pocas evaluaciones quede arriba o abajo por un solo viaje.</div></div>
   </div>
   <div class="dgrid">
     <div class="panel"><div class="ph"><h3>Incidencias por tipo</h3><span>${I.length}</span></div><div class="hb">${barras(cuenta(r => r.tipoInc))}</div></div>
@@ -755,8 +761,8 @@ function resumenCliente({a, b, W, I, CO, P, fat, MIN_TOP}) {
   const guia = [["Calificación promedio", "Suma de las estrellas recibidas dividida entre el número de evaluaciones."],
     ["Satisfacción", "Porcentaje de evaluaciones con 4 o 5 estrellas."],
     ["Prioridad alta", "Conductor con 3 o más incidencias en el periodo, o con un reporte de fatiga o somnolencia."],
-    ["Ranking de móviles", `Incluye móviles con al menos ${MIN_TOP} evaluaciones. Las hojas de móviles muestran el cálculo con fórmulas.`],
-    ["Detalle", "Hojas: Conductores en alerta · Pasajeros repetidos · Móviles calif. bajas · Top móviles · Detalle de casos."]];
+    ["Ranking de móviles", `Ordena los móviles con el indicador P50: (suma de estrellas + m × C) ÷ (evaluaciones + m), donde m es la mediana de evaluaciones por móvil y C el promedio general. Así un móvil con pocas evaluaciones no queda arriba o abajo por un solo viaje. El Top incluye móviles con al menos ${MIN_TOP} evaluaciones. La hoja "Indicador P50" muestra el cálculo con fórmulas.`],
+    ["Detalle", "Hojas: Conductores en alerta · Pasajeros repetidos · Móviles calif. bajas · Top móviles · Indicador P50 · Detalle de casos."]];
   guia.forEach(([l, t]) => { put(r, 0, l, {font:{name:"Arial", sz:10, bold:true, color:{rgb:INK}}, alignment:{vertical:"top", indent:1}}); put(r, 2, t, {font:{name:"Arial", sz:9, color:{rgb:MUT}}, alignment:{vertical:"top", wrapText:true}}); merges.push({s:{r, c:1}, e:{r, c:2}}); put(r, 1, t, {font:{name:"Arial", sz:9, color:{rgb:MUT}}, alignment:{vertical:"top", wrapText:true}}); put(r, 2, "", {}); hts[r] = 28; r++; });
   const ws = {};
   Object.entries(st).forEach(([ref, o]) => { ws[ref] = {t: typeof o.v === "number" ? "n" : "s", v: o.v, s: o.s}; if (o.z) ws[ref].z = o.z; });
@@ -771,7 +777,7 @@ function pintarAlerta(ws, col, n) { for (let r = 1; r <= n; r++) { const x = ws[
 async function alertasXlsx() {
   if (!window.XLSX) { toast("No se pudo cargar la librería de Excel"); return; }
   if (!dl) { toast("La descarga no está disponible en esta vista"); return; }
-  const {a, b, W, I, S, CO, P, fat, MB, MT, MIN_TOP} = datosDash();
+  const {a, b, W, I, S, CO, P, fat, M, MB, MT, MIN_TOP, P50, CG} = datosDash();
   const est = {split:0, hdrFill:C().pal.cli, sz:10};
   const per = `${a ? fdate(a) : "inicio"} al ${fdate(b)}`;
   const wsR = resumenCliente({a, b, W, I, CO, P, fat, MIN_TOP});
@@ -798,7 +804,16 @@ async function alertasXlsx() {
   const wM = {"Conductor":34, "1★":6, "2★":6, "3★":6, "4★":6, "5★":6, "Evaluaciones":12, "Calificaciones 1-3★":13, "Calificaciones 4-5★":13, "Suma de estrellas":12, "Promedio (★)":12, "% 4-5★":10};
   const wsMB = conFormulas(hojaXlsx(HM, MB.map(fm), {...est, widths:wM}), MB.length);
   const wsMT = conFormulas(hojaXlsx(HM, MT.map(fm), {...est, widths:wM}), MT.length);
-  await guardarLibro(`Reporte_Alertas_${C().nom}_${a || "inicio"}_al_${b}.xlsx`, [[wsR, "Resumen"], [wsC, "Conductores en alerta"], [wsP, "Pasajeros repetidos"], [wsMB, "Móviles calif. bajas"], [wsMT, `Top móviles (mín ${MIN_TOP} eval.)`], [wsD, "Detalle de casos"]]);
+  // hoja Indicador P50: todos los móviles, con m y C calculados por fórmula
+  const MI = [...M].sort((x, y) => y.ind - x.ind || y.n - x.n), nI = MI.length, uI = nI + 1;
+  const wsI = conFormulas(hojaXlsx([...HM, "Indicador P50 (★)", "Ranking"], MI.map(m => [...fm(m), r2(m.ind), 0]), {...est, widths:{...wM, "Indicador P50 (★)":16, "Ranking":9}}), nI);
+  const put = (ref, v, f, z) => { wsI[ref] = {...(wsI[ref] || {}), t: typeof v === "number" ? "n" : "s", v, ...(f ? {f} : {}), ...(z ? {z} : {})}; };
+  for (let i = 1; i <= nI; i++) { const x = i + 1; put(`O${x}`, r2(MI[i-1].ind), `($L${x}+$S$1*$S$2)/($I${x}+$S$1)`, "0.00"); put(`P${x}`, i, `RANK(O${x},$O$2:$O$${uI},0)`); }
+  put("R1", "m = mediana (P50) de evaluaciones por móvil"); put("S1", P50, `MEDIAN(I2:I${uI})`, "0.0");
+  put("R2", "C = promedio general de estrellas"); put("S2", r2(CG), `IFERROR(SUM(L2:L${uI})/SUM(I2:I${uI}),0)`, "0.00");
+  put("R3", "Indicador = (Suma de estrellas + m × C) ÷ (Evaluaciones + m)"); put("R4", `Top: móviles con al menos ${MIN_TOP} evaluaciones (la mediana).`);
+  wsI["!ref"] = `A1:S${Math.max(uI, 4)}`; const cw = wsI["!cols"] || []; while (cw.length < 16) cw.push({wch:10}); wsI["!cols"] = [...cw.slice(0, 16), {wch:2}, {wch:56}, {wch:10}];
+  await guardarLibro(`Reporte_Alertas_${C().nom}_${a || "inicio"}_al_${b}.xlsx`, [[wsR, "Resumen"], [wsC, "Conductores en alerta"], [wsP, "Pasajeros repetidos"], [wsMB, "Móviles calif. bajas"], [wsMT, `Top móviles (mín ${MIN_TOP} eval.)`], [wsI, "Indicador P50"], [wsD, "Detalle de casos"]]);
 }
 function alertasMail() {
   const {a, b, I, CO, P, fat} = datosDash();
