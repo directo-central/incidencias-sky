@@ -703,7 +703,7 @@ async function guardarLibro(nombre, hojas) {
 }
 function hojaXlsx(headers, data, estilo) {
   const ws = XLSX.utils.aoa_to_sheet([headers, ...data]);
-  headers.forEach((h, c) => { if (/^Fecha/.test(h)) for (let r = 1; r <= data.length; r++) { const x = ws[XLSX.utils.encode_cell({r, c})]; if (x && x.t === "n") x.z = "dd/mm/yyyy"; } });
+  headers.forEach((h, c) => { if (/^Fecha|^Última|^Primera|^Fec\.?/i.test(h)) for (let r = 1; r <= data.length; r++) { const x = ws[XLSX.utils.encode_cell({r, c})]; if (x && x.t === "n") x.z = "dd/mm/yyyy"; } });
   ws["!cols"] = headers.map(h => ({wch: (estilo && estilo.widths && estilo.widths[h]) || (/Comentario|Plan/.test(h) ? 50 : h === "Caso" ? 34 : /Área/.test(h) ? 36 : h.length < 8 || h === "Estado" ? 11 : 18)}));
   if (estilo) {
     const brd = {style:"thin", color:{rgb:"BFBFBF"}}, B = {top:brd, bottom:brd, left:brd, right:brd};
