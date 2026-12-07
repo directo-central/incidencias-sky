@@ -249,7 +249,9 @@ function classify(est, etiq, texto) {
 
 function build() {
   rows = [];
+  const vistos = new Set();   // una evaluación (id) se muestra una sola vez aunque esté repetida en la BBDD
   for (const f of Object.keys(dias).sort()) for (const e of (dias[f].evals || [])) {
+    if (vistos.has(e.id)) continue; vistos.add(e.id);
     const c = classify(e.est, e.etiq || [], e.texto || "");
     const full = [e.texto, (e.etiq||[]).join(" | ")].filter(Boolean).join(" | ");
     const g0 = gest[e.id];
@@ -1020,18 +1022,25 @@ function renderImport() {
   if (!imp) return "";
   const n = imp.nuevas.length;
   return `<div class="drop"><b>${esc(imp.nombre)}</b> · ${n} evaluaciones nuevas (${imp.nInc} de 1-3★, ${imp.nAle} de 4-5★ con queja, ${n-imp.nInc-imp.nAle} positivas) · ${imp.dup} ya estaban en la BBDD.
-  <div class="row2" style="justify-content:flex-start"><button class="btn sm pri" data-act="imp-ok" ${n?"":"disabled"}>Guardar en la BBDD</button><button class="btn sm" data-act="imp-no">Cancelar</button></div></div>`;
+  <div class="row2" style="justify-content:flex-start"><button class="btn sm pri" data-act="imp-ok" ${n && !guardandoImp ? "" : "disabled"}>${guardandoImp ? "Guardando… no cierres la página" : "Guardar en la BBDD"}</button><button class="btn sm" data-act="imp-no">Cancelar</button></div></div>`;
 }
+let guardandoImp = false;
 async function confirmarImport() {
-  const por = {}; imp.nuevas.forEach(e => (por[e.fecha] ||= []).push(e));
-  const fechas = Object.keys(por).sort(); let i = 0;
-  for (const f of fechas) {
-    i++; $("#dbst").textContent = `guardando día ${i} de ${fechas.length}…`;
-    const prev = (dias[f]?.evals) || [];
-    const nuevos = por[f].map(({fecha, ...e}) => e);
-    if (!(await escribir(C().dias+"/"+f, {fecha:f, evals:[...prev, ...nuevos]}))) return;
-  }
-  toast(`${imp.nuevas.length} evaluaciones guardadas`); imp = null; render();
+  if (guardandoImp || !imp) return;   // evita guardar dos veces el mismo archivo (doble clic o conexión lenta)
+  guardandoImp = true; render();
+  try {
+    const por = {}; imp.nuevas.forEach(e => (por[e.fecha] ||= []).push(e));
+    const fechas = Object.keys(por).sort(); let i = 0, n = 0;
+    for (const f of fechas) {
+      i++; $("#dbst").textContent = `guardando día ${i} de ${fechas.length}…`;
+      const prev = (dias[f]?.evals) || [], ya = new Set(prev.map(e => e.id));
+      const nuevos = por[f].map(({fecha, ...e}) => e).filter(e => !ya.has(e.id) && ya.add(e.id));
+      if (!nuevos.length) continue;
+      if (!(await escribir(C().dias+"/"+f, {fecha:f, evals:[...prev, ...nuevos]}))) return;
+      n += nuevos.length;
+    }
+    toast(`${n} evaluaciones guardadas`); imp = null;
+  } finally { guardandoImp = false; render(); }
 }
 
 // ---------- render y eventos ----------
@@ -1117,6 +1126,7 @@ document.addEventListener("click", async e => {
       $("#login").onclick = () => auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(e => toast("No se pudo ingresar: " + (e.message||e.code)));
       return; }
     db = firebase.firestore();
+    try { db.settings({experimentalAutoDetectLongPolling: true, merge: true}); } catch (e) {}
     $("#usr").innerHTML = ` · ${esc(user.email)} · <a href="#" id="logout" style="color:var(--sky)">salir</a>`;
     $("#dbst").textContent = "conectando…";
     const sinAcceso = err => { $("#dbst").textContent = err.code === "permission-denied" ? "tu cuenta no tiene acceso: pide que la agreguen a la lista autorizada" : "error de base de datos: " + err.code;
