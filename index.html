@@ -1117,7 +1117,7 @@ document.addEventListener("click", async e => {
     $("#main").innerHTML = `<div class="empty">Esta página aún no está conectada a su base de datos.<br>Completa el archivo <b>firebase-config.js</b> del repositorio (ver README).</div>`; return; }
   firebase.initializeApp(FB);
   // la red de oficina bloquea el canal por defecto de Firestore: forzar long polling (antes de cualquier uso)
-  try { firebase.firestore().settings({experimentalForceLongPolling: true, merge: true}); } catch (e) { console.warn("settings", e); }
+  try { firebase.firestore().settings({experimentalForceLongPolling: true, experimentalAutoDetectLongPolling: false}); } catch (e) { console.warn("settings", e); }
   const auth = firebase.auth();
   let unsub = [];
   auth.onAuthStateChanged(user => {
