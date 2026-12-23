@@ -1116,6 +1116,8 @@ document.addEventListener("click", async e => {
     $("#dbst").textContent = "falta configurar Firebase";
     $("#main").innerHTML = `<div class="empty">Esta página aún no está conectada a su base de datos.<br>Completa el archivo <b>firebase-config.js</b> del repositorio (ver README).</div>`; return; }
   firebase.initializeApp(FB);
+  // la red de oficina bloquea el canal por defecto de Firestore: forzar long polling (antes de cualquier uso)
+  try { firebase.firestore().settings({experimentalForceLongPolling: true, merge: true}); } catch (e) { console.warn("settings", e); }
   const auth = firebase.auth();
   let unsub = [];
   auth.onAuthStateChanged(user => {
@@ -1126,7 +1128,6 @@ document.addEventListener("click", async e => {
       $("#login").onclick = () => auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(e => toast("No se pudo ingresar: " + (e.message||e.code)));
       return; }
     db = firebase.firestore();
-    try { db.settings({experimentalForceLongPolling: true, merge: true}); } catch (e) {}
     $("#usr").innerHTML = ` · ${esc(user.email)} · <a href="#" id="logout" style="color:var(--sky)">salir</a>`;
     $("#dbst").textContent = "conectando…";
     const sinAcceso = err => { $("#dbst").textContent = err.code === "permission-denied" ? "tu cuenta no tiene acceso: pide que la agreguen a la lista autorizada" : "error de base de datos: " + err.code;
