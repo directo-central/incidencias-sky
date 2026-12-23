@@ -1126,7 +1126,7 @@ document.addEventListener("click", async e => {
       $("#login").onclick = () => auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(e => toast("No se pudo ingresar: " + (e.message||e.code)));
       return; }
     db = firebase.firestore();
-    try { db.settings({experimentalAutoDetectLongPolling: true, merge: true}); } catch (e) {}
+    try { db.settings({experimentalForceLongPolling: true, merge: true}); } catch (e) {}
     $("#usr").innerHTML = ` · ${esc(user.email)} · <a href="#" id="logout" style="color:var(--sky)">salir</a>`;
     $("#dbst").textContent = "conectando…";
     const sinAcceso = err => { $("#dbst").textContent = err.code === "permission-denied" ? "tu cuenta no tiene acceso: pide que la agreguen a la lista autorizada" : "error de base de datos: " + err.code;
